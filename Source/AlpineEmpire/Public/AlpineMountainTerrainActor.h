@@ -55,6 +55,12 @@ public:
     UFUNCTION(BlueprintCallable, Category="Terrain")
     void ClearMountainRange();
 
+    UFUNCTION(BlueprintPure, Category="Terrain")
+    float GetElevationAtLocalXY(float XMeters, float YMeters) const;
+
+    UFUNCTION(BlueprintPure, Category="Terrain")
+    FVector GetSurfaceNormalAtLocalXY(float XMeters, float YMeters) const;
+
 protected:
     virtual void OnConstruction(const FTransform& Transform) override;
 

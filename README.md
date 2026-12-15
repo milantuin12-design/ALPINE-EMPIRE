@@ -101,3 +101,21 @@ The project now includes an initial in-game playtest path:
 4. Controls: **W** ski forward, **S** slow/reverse, **A/D** steer, **Shift** brake, **Space** jump, **mouse** look around.
 
 This is an early playable movement/world bootstrap, not the finished resort-management game. It still needs a successful UE 5.6 compile and in-editor testing. The temporary cone tree mesh is only a placeholder; authored snow/rock materials, realistic tree assets, proper pistes, functioning lift boarding, management UI, visitor simulation, and a packaged Windows executable are not yet included. No packaged executable is currently available.
+
+## Browser version (new direction)
+
+The project now also includes a browser-based 3D version in `index.html`. It uses Three.js from a CDN and runs in a modern browser with WebGL; no Unreal Engine or Visual Studio installation is required to try this version. An internet connection is required to load Three.js.
+
+### Try it locally
+
+1. Download the repository ZIP and extract it.
+2. Open the extracted folder in a terminal and run a local static server (for example, `python -m http.server 8000`).
+3. Open `http://localhost:8000` in Chrome or Edge.
+
+Opening the HTML file directly may be blocked by browser module security, so use a local server.
+
+### Publish it with GitHub Pages
+
+In the repository, open **Settings → Pages**, choose **Deploy from a branch**, select **main** and **/(root)**, then Save. After GitHub Pages finishes publishing, its Pages panel will show the website URL.
+
+The browser version is an early playable 3D foundation, not the finished full simulator. It currently has procedural alpine terrain, trees, pistes, a skier controller, moving lift cabins, and basic build/management controls. Advanced systems such as realistic skier crowds, working boarding/queues, staff AI, terrain sculpting, physical night storage, and full economy simulation still need implementation.

@@ -1,0 +1,13 @@
+{
+  "FileVersion": 3,
+  "EngineAssociation": "5.6",
+  "Category": "Games",
+  "Description": "ALPINE EMPIRE - realistic alpine ski resort management simulator",
+  "Modules": [
+    {
+      "Name": "AlpineEmpire",
+      "Type": "Runtime",
+      "LoadingPhase": "Default"
+    }
+  ]
+}

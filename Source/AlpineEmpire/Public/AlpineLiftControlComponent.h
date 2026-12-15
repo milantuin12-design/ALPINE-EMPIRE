@@ -75,4 +75,5 @@ private:
     bool IsWithinOpeningHours(float Hour, float OpenHour, float CloseHour) const;
     void EvaluateAutomaticSchedule();
     float TargetSpeedKmh = 0.0f;
+    bool bPendingNightStorage = false;
 };

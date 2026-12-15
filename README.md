@@ -63,3 +63,13 @@ No packaged Windows executable has been produced yet. A successful GitHub commit
 - Mesh assets are intentionally assigned in the Unreal Editor: use a ribbon-like piste mesh whose forward axis is X, a cable mesh whose forward axis is X, plus suitable tower and cabin/chair meshes.
 
 These systems are source-code foundations and still require asset assignment, level setup, Unreal compilation, visual tuning, and in-engine testing. The lift vehicle movement is a visual prototype: it does not yet simulate station boarding, detachable grips, cable physics, or physical night-storage garage transfers.
+
+## Chunked alpine mountain terrain
+
+- Added `AAlpineMountainTerrainActor`, a procedural mountain-range generator using Unreal's ProceduralMeshComponent plugin.
+- Default footprint is approximately 9.6 km × 9.6 km, divided into independently generated mesh sections rather than one monolithic terrain section.
+- Terrain height combines broad noise, sharper ridgelines, three large alpine massifs, medium-scale variation and fine surface variation.
+- Adjustable chunk count, resolution, chunk size, base elevation, mountain relief, ridge sharpness and deterministic seed.
+- Optional collision generation and an assignable terrain material. Vertex colors carry a low-to-high elevation mask for snow/rock blending in a material.
+
+The terrain generator creates a stylized procedural alpine landform as a technical foundation. It is not yet a photorealistic authored mountain landscape: rock cliffs, sculpted ski bowls, forest placement, snow materials, erosion detail, piste integration, LODs and performance profiling remain future work. Unreal compilation and in-editor testing have not yet been performed.

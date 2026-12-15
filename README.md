@@ -1,2 +1,56 @@
-# ALPINE-EMPIRE
-Realistic 3D Ski Resort Management Simulator
+# ALPINE EMPIRE
+
+**Realistic 3D Ski Resort Management Simulator**  
+Unreal Engine 5 / C++ / Windows PC
+
+## Repository status
+
+This is the active source repository for ALPINE EMPIRE. The project is being built as a full ski-resort management game, not as a collection of unrelated demos.
+
+The repository currently contains an initial Unreal Engine C++ project foundation and early gameplay-system code. **It is not yet a complete, compiled, or playable game.** The source has not yet been built in Unreal Editor in this environment.
+
+## Implemented source foundation
+
+- Unreal project descriptor, game/editor targets, module and default game mode.
+- Shared data types for lift types, piste difficulty/status, weather, and resort asset categories.
+- World simulation subsystem with accelerated in-game time, day counter, weather, temperature, wind and snow-depth state.
+- Named resort-asset component for player-defined names and operating-cost metadata.
+- Lift control component: lift configuration, capacity counters, start/stop, emergency stop/reset, speed adjustment, day/night schedules, night-storage state and wind-limit safety hold.
+- Lift-station control-panel actor exposing Blueprint-callable start, stop, emergency stop, reset, speed and night-storage controls.
+- Piste actor with spline route, difficulty, evening-skiing settings, accident/maintenance closure and inspection-gated reopening.
+- Employee management subsystem with roles, assignment, status and payroll estimate.
+- Economy subsystem with balance, income, expenses, visitor count and purchase affordability.
+- Visitor needs component for hunger, thirst, energy and resting behaviour.
+- Snow-surface component for snow depth, grooming quality, ice and skier wear.
+- Accident manager that records incidents and closes pistes for serious/critical accidents.
+- Restaurant actor with seats, meal stock, guest needs recovery and sales revenue.
+
+## Important implementation boundaries
+
+The current lift night-storage feature is a **control/state foundation only**. Physical cabin/chair movement from the cable into a garage, rail switches, garage bays and morning reinsertion still need to be built. Lift capacity is currently a logical counter; physical queueing, detachable grips, passenger animation and vehicle circulation are not complete.
+
+The current piste spline is a route data component; realistic terrain-conforming piste meshes, fences, signs and skier physics still need implementation. The visitor component models needs but does not yet spawn or autonomously navigate a crowd. Snow values are gameplay data and are not yet connected to a final snow shader, deformable terrain, tracks or grooming vehicle simulation. Restaurant logic is a gameplay foundation and still needs a finished building, menu UI and queue/pathfinding.
+
+## Next development milestones
+
+1. **Compile and stabilize** — open the project in the target Unreal Engine version, resolve any compiler/API issues and establish a repeatable Windows build.
+2. **Real 3D mountain world** — terrain/landscape, alpine peaks, forests, snow materials, lighting, atmosphere, piste geometry and optimization.
+3. **Physical lift network** — towers, cable, cabins/chairs, station terminals, boarding/unloading, queue lanes, lift circuit movement and garage storage.
+4. **Build and management mode** — place/rotate infrastructure, name every asset, edit capacity, schedules, costs and staff assignments.
+5. **Visitors and resort economy** — arrival/spawning, ticketing, pathfinding, skiing, restaurants, satisfaction and financial simulation.
+6. **Snow operations and safety** — grooming vehicles, snow cannons, weather effects, patrol/rescue AI, fences, signage and piste inspection.
+7. **Presentation and release** — realistic art/audio, full management UI, performance testing, save/load and packaged Windows build.
+
+## Requirements
+
+- Unreal Engine 5.6 (the project association and target include order currently point to 5.6).
+- Visual Studio 2022 with the C++ game development workload.
+- Windows 10/11.
+
+## Opening the project
+
+Open `ALPINE-EMPIRE.uproject` with Unreal Engine 5.6. Generate Visual Studio project files if prompted, then compile the Editor target. If using another UE5 minor version, update the project association and target include-order setting to match the installed engine.
+
+## Build status
+
+No packaged Windows executable has been produced yet. A successful GitHub commit means the source files were saved to the repository; it does not mean Unreal has compiled or tested them.

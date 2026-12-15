@@ -44,15 +44,15 @@ void AAlpineEmpireGameMode::BuildPlayableMountainWorld()
     const FVector StartLocation(0.0f, 0.0f, StartHeightCm + 260.0f);
     GetWorld()->SpawnActor<APlayerStart>(APlayerStart::StaticClass(), StartLocation, FRotator(0.0f, 180.0f, 0.0f));
 
-    static ConstructorHelpers::FObjectFinder<UStaticMesh> ConeMeshFinder(TEXT("/Engine/BasicShapes/Cone.Cone"));
-    if (ConeMeshFinder.Succeeded())
+    UStaticMesh* ConeMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cone.Cone"));
+    if (ConeMesh)
     {
         AAlpineForestScatterActor* Forest = GetWorld()->SpawnActor<AAlpineForestScatterActor>(
             AAlpineForestScatterActor::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator);
         if (Forest)
         {
             Forest->Terrain = Terrain;
-            Forest->TreeMesh = ConeMeshFinder.Object;
+            Forest->TreeMesh = ConeMesh;
             Forest->AverageTreeSpacingMeters = 145.0f;
             Forest->TreeDensity = 0.44f;
             Forest->MinimumTreeElevationMeters = 900.0f;

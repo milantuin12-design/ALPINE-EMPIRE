@@ -73,3 +73,12 @@ These systems are source-code foundations and still require asset assignment, le
 - Optional collision generation and an assignable terrain material. Vertex colors carry a low-to-high elevation mask for snow/rock blending in a material.
 
 The terrain generator creates a stylized procedural alpine landform as a technical foundation. It is not yet a photorealistic authored mountain landscape: rock cliffs, sculpted ski bowls, forest placement, snow materials, erosion detail, piste integration, LODs and performance profiling remain future work. Unreal compilation and in-editor testing have not yet been performed.
+
+## Alpine forest scattering
+
+- Added `AAlpineForestScatterActor`, using instanced static meshes for efficient tree placement.
+- Trees are scattered deterministically from a seed over the terrain footprint, with configurable spacing and density.
+- Placement samples the mountain height and surface normal, so trees can be limited by elevation bands and maximum slope to create a basic alpine tree line.
+- Assign a suitable conifer mesh and the generated terrain actor in the Unreal Editor. Place the forest actor in the level and generate its instances.
+
+This is a procedural forest-placement foundation, not a finished forest art pass. Species variation, clustered tree groups, forest-edge shaping, snow accumulation on branches, wind animation, and piste/building exclusion zones remain to be implemented.

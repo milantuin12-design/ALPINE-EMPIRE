@@ -54,3 +54,12 @@ Open `ALPINE-EMPIRE.uproject` with Unreal Engine 5.6. Generate Visual Studio pro
 ## Build status
 
 No packaged Windows executable has been produced yet. A successful GitHub commit means the source files were saved to the repository; it does not mean Unreal has compiled or tested them.
+
+## New 3D construction foundation
+
+- Pistes now support spline-generated surface segments using an assignable static mesh and material, adjustable width scale, segment length, and collision.
+- Lift infrastructure now has a dedicated actor with a spline cable route, instanced support towers, configurable vehicle mesh/count/scale, and vehicles that circulate while the lift control component reports the lift as running.
+- For continuous lift circulation, author the cable spline as a closed loop through both stations. An open spline uses a back-and-forth vehicle motion.
+- Mesh assets are intentionally assigned in the Unreal Editor: use a ribbon-like piste mesh whose forward axis is X, a cable mesh whose forward axis is X, plus suitable tower and cabin/chair meshes.
+
+These systems are source-code foundations and still require asset assignment, level setup, Unreal compilation, visual tuning, and in-engine testing. The lift vehicle movement is a visual prototype: it does not yet simulate station boarding, detachable grips, cable physics, or physical night-storage garage transfers.

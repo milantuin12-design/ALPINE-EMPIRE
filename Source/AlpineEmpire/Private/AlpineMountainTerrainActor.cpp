@@ -58,6 +58,21 @@ float AAlpineMountainTerrainActor::SampleElevation(float X, float Y) const
     return BaseElevationMeters + MountainReliefMeters * AlpineShape * RadialFalloff;
 }
 
+float AAlpineMountainTerrainActor::GetElevationAtLocalXY(float XMeters, float YMeters) const
+{
+    return SampleElevation(XMeters, YMeters);
+}
+
+FVector AAlpineMountainTerrainActor::GetSurfaceNormalAtLocalXY(float XMeters, float YMeters) const
+{
+    const float Step = 100.0f;
+    const float Left = SampleElevation(XMeters - Step, YMeters);
+    const float Right = SampleElevation(XMeters + Step, YMeters);
+    const float Down = SampleElevation(XMeters, YMeters - Step);
+    const float Up = SampleElevation(XMeters, YMeters + Step);
+    return FVector(-(Right - Left) / (2.0f * Step), -(Up - Down) / (2.0f * Step), 1.0f).GetSafeNormal();
+}
+
 void AAlpineMountainTerrainActor::ClearMountainRange()
 {
     if (TerrainMesh)

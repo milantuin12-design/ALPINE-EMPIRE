@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ALPINE EMPIRE — Ski Resort Tycoon</title>
+<style>
+:root{color-scheme:dark;--glass:rgba(7,18,30,.78);--line:rgba(205,230,255,.2);--cyan:#8deaff;--gold:#ffd98b}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#9fc8e3;font-family:Inter,Segoe UI,Arial,sans-serif;color:#f5fbff}canvas{display:block}
+#ui{position:fixed;inset:0;pointer-events:none}.panel{pointer-events:auto;background:var(--glass);backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 40px #00101e55}
+#brand{position:absolute;left:20px;top:18px;padding:13px 17px;letter-spacing:.13em;font-weight:900;font-size:15px}#brand small{display:block;font-size:9px;letter-spacing:.24em;color:var(--cyan);margin-top:4px}
+#stats{position:absolute;right:20px;top:18px;padding:12px 16px;display:flex;gap:18px;font-size:12px}#stats b{display:block;font-size:17px;color:var(--gold);margin-top:3px}
+#controls{position:absolute;left:20px;bottom:20px;padding:12px 15px;font-size:11px;color:#d4e5f1;line-height:1.8}kbd{background:#ffffff20;border:1px solid #ffffff30;border-radius:4px;padding:2px 6px;color:white}
+#tools{position:absolute;right:20px;top:90px;width:255px;padding:15px;max-height:calc(100vh - 120px);overflow:auto}h2{font-size:13px;letter-spacing:.13em;margin:0 0 12px;color:var(--cyan)}.muted{font-size:11px;color:#a8bfce;line-height:1.5}.btn{width:100%;border:1px solid #9edcf044;background:#ffffff0b;color:#effaff;border-radius:8px;padding:10px;text-align:left;margin:5px 0;cursor:pointer;font-size:12px}.btn:hover,.btn.active{background:#72dfff24;border-color:#8deaff}.btn strong{display:block;font-size:12px;margin-bottom:3px}.btn span{font-size:10px;color:#a9c1d1}
+#liftbox{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);padding:11px 16px;display:none;text-align:center;font-size:12px}
+#toast{position:absolute;left:50%;top:22%;transform:translateX(-50%);background:#071522dd;border:1px solid #9edfff66;padding:10px 16px;border-radius:9px;font-size:12px;opacity:0;transition:opacity .25s}
+#crosshair{position:absolute;left:50%;top:50%;width:5px;height:5px;border-radius:50%;background:#fff;box-shadow:0 0 8px #000}
+@media(max-width:700px){#tools{width:205px;right:10px;top:80px}#brand{left:10px;top:10px}#stats{right:10px;top:60px;gap:10px}#controls{left:10px;bottom:10px}}
+</style>
+</head>
+<body>
+<div id="ui">
+ <div id="brand" class="panel">ALPINE EMPIRE<small>BUILD YOUR MOUNTAIN. RULE THE ALPS.</small></div>
+ <div id="stats" class="panel"><div>SNELHEID<b id="speed">0 km/u</b></div><div>WEER<b>❄ Sneeuw</b></div><div>GELD<b id="money">€ 2.500.000</b></div></div>
+ <aside id="tools" class="panel"><h2>RESORT BEHEER</h2><p class="muted">Bouw en beheer je eigen skigebied. Selecteer een onderdeel om het in de wereld te plaatsen.</p>
+ <button class="btn" id="buildlift"><strong>＋ Stoeltjeslift plaatsen</strong><span>Nieuwe lift met bewegende cabines</span></button>
+ <button class="btn" id="buildgondola"><strong>＋ Gondel plaatsen</strong><span>Gondelbaan met grotere cabines</span></button>
+ <button class="btn" id="buildpiste"><strong>＋ Piste markeren</strong><span>Voeg een piste toe aan je gebied</span></button>
+ <button class="btn" id="buildhut"><strong>＋ Bergrestaurant plaatsen</strong><span>Een plek om op te warmen</span></button>
+ <hr style="border-color:#ffffff20;margin:12px 0"><h2>GEBIED</h2><div id="assetlist" class="muted">• Hochgrat Express — open<br>• Panorama piste — open<br>• Alpenblick — 80 plaatsen</div>
+ <hr style="border-color:#ffffff20;margin:12px 0"><h2>LIFTBEDIENING</h2>
+ <button class="btn" id="liftToggle"><strong>⏻ Lift aan / uit</strong><span id="liftstate">Hochgrat Express · draait</span></button>
+ <button class="btn" id="liftFaster"><strong>＋ Snelheid verhogen</strong><span>Pas de baansnelheid aan</span></button>
+ <button class="btn" id="liftSlower"><strong>－ Snelheid verlagen</strong><span>Pas de baansnelheid aan</span></button>
+ <p class="muted">Meer systemen worden stap voor stap toegevoegd. Dit is de eerste browser-speelbasis.</p>
+ </aside>
+ <div id="controls" class="panel"><b>SKIËN</b><br><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> bewegen &nbsp; <kbd>SHIFT</kbd> remmen<br><kbd>SPACE</kbd> springen &nbsp; muis slepen = camera<br><kbd>R</kbd> terug naar start &nbsp; <kbd>E</kbd> interactie</div>
+ <div id="liftbox" class="panel">🚡 <b>Hochgrat Express</b> — liftstation in de buurt</div><div id="toast"></div><div id="crosshair"></div>
+</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bc6e3);scene.fog=new THREE.Fog(0x9bc6e3,180,1050);
+const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,2200);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xd9efff,0x596a70,2.0));
+const sun=new THREE.DirectionalLight(0xffedcf,3.2);sun.position.set(-180,300,120);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-280;sun.shadow.camera.right=280;sun.shadow.camera.top=280;sun.shadow.camera.bottom=-280;scene.add(sun);
+const mat=(c,r=.9)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+const snow=mat(0xeaf4fa),ice=mat(0xc9dfea),rock=mat(0x59636b),pine=mat(0x183a36),trunk=mat(0x584638),wood=mat(0x765c45),red=mat(0xd94e35),glass=new THREE.MeshStandardMaterial({color:0x8dd5e8,metalness:.2,roughness:.2});
+function height(x,z){const ridge=34*Math.exp(-Math.pow((x+38)/70,2))+20*Math.exp(-Math.pow((x-110)/85,2));return 8+ridge+14*Math.sin(x*.009)*Math.cos(z*.008)+8*Math.sin(z*.014+x*.006)+Math.max(0,1-Math.hypot(x,z)/460)*80}
+const groundGeo=new THREE.PlaneGeometry(1100,1100,170,170);groundGeo.rotateX(-Math.PI/2);const p=groundGeo.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i);p.setY(i,height(x,z)-8)}groundGeo.computeVertexNormals();const ground=new THREE.Mesh(groundGeo,snow);ground.receiveShadow=true;scene.add(ground);
+function mountain(x,z,sx,sy,sz,color=0xe7f0f5){const g=new THREE.ConeGeometry(1,1,7,5);const a=g.attributes.position;for(let i=0;i<a.count;i++){const y=a.getY(i);a.setY(i,y+(Math.random()-.5)*.11);a.setX(i,a.getX(i)*(1+(Math.random()-.5)*.12));}g.computeVertexNormals();const m=new THREE.Mesh(g,mat(color));m.position.set(x,sy/2-5,z);m.scale.set(sx,sy,sz);m.rotation.y=Math.random()*2;scene.add(m);m.castShadow=true;}
+for(let i=0;i<22;i++){const a=i/22*Math.PI*2,r=420+Math.random()*180;mountain(Math.cos(a)*r,Math.sin(a)*r,65+Math.random()*90,100+Math.random()*170,70+Math.random()*90,i%3?0xeaf2f7:0x77848d)}
+// snow-covered alpine conifers
+const treeGeo=new THREE.ConeGeometry(1,1,7);function tree(x,z,s=1){const y=height(x,z);const t=new THREE.Mesh(new THREE.CylinderGeometry(.13*s,.22*s,2.3*s,6),trunk);t.position.set(x,y+1.15*s,z);t.castShadow=true;scene.add(t);for(let j=0;j<3;j++){const h=2.3*s-j*.5*s;const c=new THREE.Mesh(new THREE.ConeGeometry((1.45-j*.25)*s,h,7),j===0?pine:snow);c.position.set(x,y+2.0*s+j*.52*s,z);c.castShadow=true;scene.add(c)}}
+for(let i=0;i<1100;i++){const x=(Math.random()-.5)*820,z=(Math.random()-.5)*820;if(Math.hypot(x+20,z+20)<78||x>40&&x<160&&z>-270&&z<170)continue;if(height(x,z)<13||height(x,z)>75)continue;tree(x,z,.65+Math.random()*.75)}
+// piste ribbons
+function ribbon(points,width,color){const curve=new THREE.CatmullRomCurve3(points.map(v=>new THREE.Vector3(v[0],height(v[0],v[1])+.8,v[1])));const verts=[],idx=[];const n=180;for(let i=0;i<=n;i++){const t=i/n,q=curve.getPoint(t),tan=curve.getTangent(t),side=new THREE.Vector3(-tan.z,0,tan.x).normalize();verts.push(q.x+side.x*width/2,q.y,q.z+side.z*width/2,q.x-side.x*width/2,q.y,q.z-side.z*width/2);if(i<n){let k=i*2;idx.push(k,k+1,k+2,k+1,k+3,k+2)}}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));g.setIndex(idx);g.computeVertexNormals();const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color,roughness:.94,side:THREE.DoubleSide}));m.receiveShadow=true;scene.add(m);return curve}
+const pisteCurve=ribbon([[-20,-360],[-10,-270],[15,-190],[35,-90],[60,20],[90,130],[140,250]],28,0xf8fbff);
+ribbon([[110,-330],[85,-240],[70,-150],[80,-50],[115,60],[160,180]],18,0xe3edf3);
+function building(x,z){const y=height(x,z);const base=new THREE.Mesh(new THREE.BoxGeometry(20,9,15),wood);base.position.set(x,y+4.5,z);base.castShadow=true;scene.add(base);const roof=new THREE.Mesh(new THREE.ConeGeometry(14,7,4),red);roof.position.set(x,y+12,z);roof.rotation.y=Math.PI/4;roof.scale.set(1,.65,.72);roof.castShadow=true;scene.add(roof);for(let i=-1;i<=1;i+=2){const w=new THREE.Mesh(new THREE.BoxGeometry(2.5,2.8,.2),glass);w.position.set(x+i*5,y+5,z+7.6);scene.add(w)}}
+building(155,215);building(-100,-340);
+const cabins=[];let liftOn=true,liftSpeed=1, money=2500000, assets=2;
+function cableLift(x1,z1,x2,z2,gondola=false){const y1=height(x1,z1)+17,y2=height(x2,z2)+17;const a=new THREE.Vector3(x1,y1,z1),b=new THREE.Vector3(x2,y2,z2);const cable=new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,a.distanceTo(b),8),mat(0x4c555b));cable.position.copy(a).add(b).multiplyScalar(.5);cable.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),b.clone().sub(a).normalize());scene.add(cable);for(let i=0;i<8;i++){const t=i/7,pt=a.clone().lerp(b,t);const pole=new THREE.Mesh(new THREE.CylinderGeometry(.45,.7,Math.max(5,pt.y-height(pt.x,pt.z)-2),8),mat(0x68737a));pole.position.set(pt.x,height(pt.x,pt.z)+Math.max(5,pt.y-height(pt.x,pt.z)-2)/2,pt.z);pole.castShadow=true;scene.add(pole);const arm=new THREE.Mesh(new THREE.BoxGeometry(8,.6,.7),mat(0x424b51));arm.position.set(pt.x,pt.y,pt.z);scene.add(arm)}
+for(let i=0;i<10;i++){const group=new THREE.Group();const cabin=new THREE.Mesh(gondola?new THREE.BoxGeometry(3.2,2.5,2.5):new THREE.BoxGeometry(3.7,.35,1.1),gondola?red:mat(0x394b59));group.add(cabin);if(gondola){const win=new THREE.Mesh(new THREE.BoxGeometry(3.25,1.3,2.55),glass);win.position.y=.15;group.add(win)}else{for(let j=-1;j<=1;j++){const seat=new THREE.Mesh(new THREE.BoxGeometry(.8,.3,.85),red);seat.position.set(j*1.1,-.5,0);group.add(seat)}}const hanger=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,2.1,6),mat(0x333a40));hanger.position.y=1.25;group.add(hanger);scene.add(group);cabins.push({group,a,b,t:i/10,gondola})}}
+cableLift(-100,-340,180,240,false);
+function addLift(gondola){cableLift(-175,-270,130,260,gondola);assets++;money-=gondola?450000:280000;updateStats();toast(gondola?'Nieuwe gondelbaan geplaatst':'Nieuwe stoeltjeslift geplaatst');updateAssets()}
+const player=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry(.65,1.5,5,8),mat(0x182b48));body.position.y=1.2;body.castShadow=true;player.add(body);const jacket=new THREE.Mesh(new THREE.BoxGeometry(1.25,.7,.75),mat(0xe04b35));jacket.position.y=1.5;player.add(jacket);const skis=new THREE.Mesh(new THREE.BoxGeometry(.42,.12,3.2),mat(0x18212a));skis.position.set(0,.15,-.5);player.add(skis);scene.add(player);player.position.set(0,height(0,0)+1,0);
+let velocity=new THREE.Vector3(),yaw=0,camYaw=0,camPitch=.22,onGround=true;const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyR'){player.position.set(0,height(0,0)+2,0);velocity.set(0,0,0)}if(e.code==='Space'&&onGround){velocity.y=11;onGround=false}if(e.code==='KeyE')toast('Je staat bij een interactiepunt.')});addEventListener('keyup',e=>keys[e.code]=false);
+let dragging=false,lastX=0,lastY=0;renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});renderer.domElement.addEventListener('pointerup',()=>dragging=false);renderer.domElement.addEventListener('pointermove',e=>{if(!dragging)return;camYaw-=(e.clientX-lastX)*.004;camPitch=Math.max(-.05,Math.min(.7,camPitch+(e.clientY-lastY)*.003));lastX=e.clientX;lastY=e.clientY});
+function toast(s){const el=document.querySelector('#toast');el.textContent=s;el.style.opacity=1;clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>el.style.opacity=0,2300)}
+function updateStats(){document.querySelector('#money').textContent='€ '+Math.max(0,money).toLocaleString('nl-NL');document.querySelector('#speed').textContent=Math.round(velocity.length()*3.6)+' km/u';document.querySelector('#liftstate').textContent='Hochgrat Express · '+(liftOn?'draait':'gesloten')}
+function updateAssets(){document.querySelector('#assetlist').innerHTML='• Hochgrat Express — '+(liftOn?'open':'gesloten')+'<br>• Panorama piste — open<br>• Alpenblick — 80 plaatsen<br>• '+(assets-2)+' extra infrastructuur'}
+document.querySelector('#buildlift').onclick=()=>addLift(false);document.querySelector('#buildgondola').onclick=()=>addLift(true);document.querySelector('#buildpiste').onclick=()=>{ribbon([[-150,-300],[-80,-180],[0,-50],[100,100],[190,260]],15,0xffffff);assets++;money-=85000;updateStats();updateAssets();toast('Nieuwe piste gemarkeerd')};document.querySelector('#buildhut').onclick=()=>{building(220,100);assets++;money-=180000;updateStats();updateAssets();toast('Bergrestaurant geplaatst')};document.querySelector('#liftToggle').onclick=()=>{liftOn=!liftOn;updateAssets();updateStats()};document.querySelector('#liftFaster').onclick=()=>{liftSpeed=Math.min(2,liftSpeed+.15);toast('Liftsnelheid: '+Math.round(liftSpeed*100)+'%')};document.querySelector('#liftSlower').onclick=()=>{liftSpeed=Math.max(.4,liftSpeed-.15);toast('Liftsnelheid: '+Math.round(liftSpeed*100)+'%')};
+let prev=performance.now();function animate(now){requestAnimationFrame(animate);const dt=Math.min(.04,(now-prev)/1000);prev=now;
+const forward=new THREE.Vector3(Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,Math.sin(yaw));let accel=new THREE.Vector3();if(keys.KeyW||keys.ArrowUp)accel.add(forward);if(keys.KeyS||keys.ArrowDown)accel.sub(forward);if(keys.KeyA||keys.ArrowLeft)yaw+=dt*1.45;if(keys.KeyD||keys.ArrowRight)yaw-=dt*1.45;accel.multiplyScalar(keys.ShiftLeft?12:25);velocity.addScaledVector(accel,dt);velocity.multiplyScalar(Math.pow(keys.ShiftLeft?.91:.992,dt*60));velocity.y-=22*dt;player.position.addScaledVector(velocity,dt);const floor=height(player.position.x,player.position.z)+1.2;if(player.position.y<floor){player.position.y=floor;velocity.y=Math.max(0,velocity.y);onGround=true}player.rotation.y=yaw;player.rotation.z=THREE.MathUtils.clamp(-velocity.dot(right)*.025,-.35,.35);
+for(const c of cabins){if(liftOn)c.t=(c.t+dt*.035*liftSpeed)%1;const pt=c.a.clone().lerp(c.b,c.t);c.group.position.copy(pt);c.group.rotation.y=Math.atan2(c.b.x-c.a.x,-(c.b.z-c.a.z))}
+const dist=player.position.distanceTo(new THREE.Vector3(-100,height(-100,-340)+10,-340));document.querySelector('#liftbox').style.display=dist<38?'block':'none';
+const look=new THREE.Vector3(Math.sin(camYaw),0,-Math.cos(camYaw));const desired=player.position.clone().add(new THREE.Vector3(-look.x*17,8+camPitch*10,-look.z*17));camera.position.lerp(desired,1-Math.exp(-5*dt));camera.lookAt(player.position.clone().add(new THREE.Vector3(0,2,0)));updateStats();renderer.render(scene,camera)}
+requestAnimationFrame(animate);addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body></html>

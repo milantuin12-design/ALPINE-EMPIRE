@@ -167,8 +167,8 @@ void AAlpineMountainTerrainActor::BuildChunk(int32 ChunkX, int32 ChunkY, int32 S
             const int32 C = A + SideVertices;
             const int32 D = C + 1;
 
-            Triangles.Add(A); Triangles.Add(C); Triangles.Add(B);
-            Triangles.Add(B); Triangles.Add(C); Triangles.Add(D);
+            Triangles.Add(A); Triangles.Add(B); Triangles.Add(C);
+            Triangles.Add(B); Triangles.Add(D); Triangles.Add(C);
         }
     }
 

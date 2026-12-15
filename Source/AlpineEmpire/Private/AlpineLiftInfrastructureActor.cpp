@@ -5,6 +5,8 @@
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/World.h"
+#include "Math/RotationMatrix.h"
 
 AAlpineLiftInfrastructureActor::AAlpineLiftInfrastructureActor()
 {

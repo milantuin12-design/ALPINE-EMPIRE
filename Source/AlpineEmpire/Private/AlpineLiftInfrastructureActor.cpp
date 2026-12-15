@@ -124,9 +124,9 @@ void AAlpineLiftInfrastructureActor::BuildTowers()
     {
         const float Distance = FMath::Min(Index * SpacingCm, Length - 100.0f);
         const FVector Location = CableRoute->GetLocationAtDistanceAlongSpline(
-            Distance, ESplineCoordinateSpace::World);
+            Distance, ESplineCoordinateSpace::Local);
         const FVector Tangent = CableRoute->GetTangentAtDistanceAlongSpline(
-            Distance, ESplineCoordinateSpace::World);
+            Distance, ESplineCoordinateSpace::Local);
         const FRotator Rotation = FRotationMatrix::MakeFromX(Tangent).Rotator();
         TowerInstances->AddInstance(FTransform(Rotation, Location));
     }

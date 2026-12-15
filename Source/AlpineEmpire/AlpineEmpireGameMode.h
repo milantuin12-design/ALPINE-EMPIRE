@@ -11,4 +11,8 @@ class ALPINEEMPIRE_API AAlpineEmpireGameMode : public AGameModeBase
 
 public:
     AAlpineEmpireGameMode();
+    virtual void BeginPlay() override;
+
+private:
+    void BuildPlayableMountainWorld();
 };

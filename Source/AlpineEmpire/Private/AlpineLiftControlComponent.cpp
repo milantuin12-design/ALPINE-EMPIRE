@@ -19,6 +19,20 @@ void UAlpineLiftControlComponent::TickComponent(float DeltaTime, ELevelTick Tick
 {
     Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
 
+    if (UWorld* World = GetWorld())
+    {
+        if (UAlpineWorldSimulationSubsystem* Simulation = World->GetSubsystem<UAlpineWorldSimulationSubsystem>())
+        {
+            if ((Status == EAlpineLiftStatus::Starting || Status == EAlpineLiftStatus::Running) &&
+                Simulation->WindSpeedKmh > Configuration.MaximumWindSpeedKmh)
+            {
+                TargetSpeedKmh = 0.0f;
+                CurrentSpeedKmh = 0.0f;
+                SetStatus(EAlpineLiftStatus::WindHold);
+            }
+        }
+    }
+
     if (Configuration.bUseAutomaticSchedule)
     {
         EvaluateAutomaticSchedule();
@@ -38,7 +52,18 @@ void UAlpineLiftControlComponent::TickComponent(float DeltaTime, ELevelTick Tick
         if (CurrentSpeedKmh <= 0.02f)
         {
             CurrentSpeedKmh = 0.0f;
-            if (Status == EAlpineLiftStatus::Stopping) SetStatus(EAlpineLiftStatus::Offline);
+            if (Status == EAlpineLiftStatus::Stopping)
+            {
+                if (bPendingNightStorage)
+                {
+                    bPendingNightStorage = false;
+                    SetStatus(EAlpineLiftStatus::NightStorage);
+                }
+                else
+                {
+                    SetStatus(EAlpineLiftStatus::Offline);
+                }
+            }
         }
     }
 }
@@ -94,11 +119,21 @@ void UAlpineLiftControlComponent::SetNightStorage(bool bStoreVehicles)
     if (!Configuration.bUseNightStorage) return;
     if (bStoreVehicles)
     {
-        StopLift();
-        SetStatus(EAlpineLiftStatus::NightStorage);
+        if (Status == EAlpineLiftStatus::Running || Status == EAlpineLiftStatus::Starting)
+        {
+            bPendingNightStorage = true;
+            StopLift();
+        }
+        else
+        {
+            CurrentSpeedKmh = 0.0f;
+            bPendingNightStorage = false;
+            SetStatus(EAlpineLiftStatus::NightStorage);
+        }
     }
     else if (Status == EAlpineLiftStatus::NightStorage)
     {
+        bPendingNightStorage = false;
         SetStatus(EAlpineLiftStatus::Offline);
     }
 }
@@ -185,6 +220,7 @@ void UAlpineLiftControlComponent::EvaluateAutomaticSchedule()
     }
     else if (!bShouldRun && (Status == EAlpineLiftStatus::Running || Status == EAlpineLiftStatus::Starting))
     {
-        StopLift();
+        if (Configuration.bUseNightStorage) SetNightStorage(true);
+        else StopLift();
     }
 }

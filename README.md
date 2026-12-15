@@ -82,3 +82,22 @@ The terrain generator creates a stylized procedural alpine landform as a technic
 - Assign a suitable conifer mesh and the generated terrain actor in the Unreal Editor. Place the forest actor in the level and generate its instances.
 
 This is a procedural forest-placement foundation, not a finished forest art pass. Species variation, clustered tree groups, forest-edge shaping, snow accumulation on branches, wind animation, and piste/building exclusion zones remain to be implemented.
+
+
+## First playable 3D skiing foundation
+
+The project now includes an initial in-game playtest path:
+- A controllable third-person skiing character with camera follow, acceleration, steering, braking and jumping.
+- A minimal on-screen control HUD.
+- Keyboard/mouse input mappings (W/S, A/D, mouse, Shift and Space).
+- The game mode spawns a procedural alpine mountain at runtime, creates a PlayerStart above the terrain, scatters a first pass of conifer-shaped tree instances and adds a directional sun.
+- The procedural terrain triangle winding has been corrected so the surface faces upward for collision.
+
+### Start the playtest in Unreal Engine 5.6
+
+1. Open **ALPINE-EMPIRE.uproject** in Unreal Engine 5.6 and allow the C++ modules to compile.
+2. Create or open an empty level if the editor asks for one. The game mode generates the first mountain world when Play begins.
+3. Press **Play** in the editor viewport.
+4. Controls: **W** ski forward, **S** slow/reverse, **A/D** steer, **Shift** brake, **Space** jump, **mouse** look around.
+
+This is an early playable movement/world bootstrap, not the finished resort-management game. It still needs a successful UE 5.6 compile and in-editor testing. The temporary cone tree mesh is only a placeholder; authored snow/rock materials, realistic tree assets, proper pistes, functioning lift boarding, management UI, visitor simulation, and a packaged Windows executable are not yet included. No packaged executable is currently available.

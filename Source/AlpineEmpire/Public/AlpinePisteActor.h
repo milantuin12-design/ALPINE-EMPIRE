@@ -6,6 +6,9 @@
 #include "AlpinePisteActor.generated.h"
 
 class USplineComponent;
+class USplineMeshComponent;
+class UStaticMesh;
+class UMaterialInterface;
 class UAlpineResortAssetComponent;
 
 UCLASS()
@@ -37,6 +40,24 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Piste", meta=(ClampMin="0.0", ClampMax="24.0"))
     float EveningClosingHour = 21.0f;
 
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Piste|3D Surface")
+    TObjectPtr<UStaticMesh> PisteSurfaceMesh;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Piste|3D Surface")
+    TObjectPtr<UMaterialInterface> PisteSurfaceMaterial;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Piste|3D Surface", meta=(ClampMin="0.1"))
+    float PisteWidthScale = 1.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Piste|3D Surface", meta=(ClampMin="2.0"))
+    float SurfaceSegmentLengthMeters = 20.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Piste|3D Surface")
+    bool bSurfaceCollisionEnabled = true;
+
+    UFUNCTION(BlueprintCallable, CallInEditor, Category="Piste|3D Surface")
+    void RebuildPisteSurface();
+
     UFUNCTION(BlueprintCallable, Category="Piste")
     void CloseForAccident();
 
@@ -51,4 +72,13 @@ public:
 
     UFUNCTION(BlueprintPure, Category="Piste")
     float GetPisteLengthMeters() const;
+
+protected:
+    virtual void OnConstruction(const FTransform& Transform) override;
+
+private:
+    UPROPERTY(Transient)
+    TArray<TObjectPtr<USplineMeshComponent>> GeneratedSurfaceSegments;
+
+    void ClearGeneratedSurface();
 };

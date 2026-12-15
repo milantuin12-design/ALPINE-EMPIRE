@@ -168,37 +168,44 @@ void AAlpineLiftInfrastructureActor::BuildVehicles()
 void AAlpineLiftInfrastructureActor::UpdateVehicles(float DeltaSeconds)
 {
     if (!CableRoute || !LiftControl || Vehicles.Num() == 0) return;
-    if (LiftControl->Status != EAlpineLiftStatus::Running || LiftControl->CurrentSpeedKmh <= 0.0f) return;
 
     const float Length = CableRoute->GetSplineLength();
     if (Length < 100.0f) return;
 
-    const float TravelCm = LiftControl->CurrentSpeedKmh * 27.7777778f * DeltaSeconds;
+    const bool bLiftRunning = LiftControl->Status == EAlpineLiftStatus::Running
+        && LiftControl->CurrentSpeedKmh > 0.0f;
+    const float TravelCm = bLiftRunning
+        ? LiftControl->CurrentSpeedKmh * 27.7777778f * DeltaSeconds
+        : 0.0f;
     const bool bLoop = CableRoute->IsClosedLoop();
 
     for (int32 Index = 0; Index < Vehicles.Num(); ++Index)
     {
         float& Distance = VehicleDistances[Index];
         int32& Direction = VehicleDirections[Index];
-        Distance += TravelCm * Direction;
 
-        if (bLoop)
+        if (bLiftRunning)
         {
-            Distance = FMath::Fmod(Distance + Length, Length);
-        }
-        else
-        {
-            if (Distance >= Length)
+            Distance += TravelCm * Direction;
+
+            if (bLoop)
             {
-                Distance = Length - (Distance - Length);
-                Direction = -1;
+                Distance = FMath::Fmod(Distance + Length, Length);
             }
-            else if (Distance <= 0.0f)
+            else
             {
-                Distance = -Distance;
-                Direction = 1;
+                if (Distance >= Length)
+                {
+                    Distance = Length - (Distance - Length);
+                    Direction = -1;
+                }
+                else if (Distance <= 0.0f)
+                {
+                    Distance = -Distance;
+                    Direction = 1;
+                }
+                Distance = FMath::Clamp(Distance, 0.0f, Length);
             }
-            Distance = FMath::Clamp(Distance, 0.0f, Length);
         }
 
         if (UStaticMeshComponent* Vehicle = Vehicles[Index])

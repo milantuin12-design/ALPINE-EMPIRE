@@ -34,7 +34,7 @@ float AAlpineMountainTerrainActor::SampleElevation(float X, float Y) const
     const float Ridge = 1.0f - FMath::Abs(RidgeNoise);
     const float SharpRidge = FMath::Pow(FMath::Clamp(Ridge, 0.0f, 1.0f), 2.2f);
 
-    const float HalfExtent = ChunksPerSide * ChunkSizeMeters * 50.0f;
+    const float HalfExtent = FMath::Max(1.0f, ChunksPerSide * ChunkSizeMeters * 0.5f);
     const float NormalizedX = X / FMath::Max(1.0f, HalfExtent);
     const float NormalizedY = Y / FMath::Max(1.0f, HalfExtent);
     const float RadialFalloff = FMath::Clamp(1.0f - 0.28f * (NormalizedX * NormalizedX + NormalizedY * NormalizedY), 0.45f, 1.0f);
@@ -76,9 +76,6 @@ void AAlpineMountainTerrainActor::GenerateMountainRange()
     const int32 Side = FMath::Clamp(ChunksPerSide, 1, 32);
     const int32 Cells = FMath::Clamp(CellsPerChunk, 2, 32);
     const float ChunkMeters = FMath::Max(1000.0f, ChunkSizeMeters);
-    const float StepMeters = ChunkMeters / Cells;
-    const float HalfWorldMeters = Side * ChunkMeters * 0.5f;
-
     int32 SectionIndex = 0;
     for (int32 Y = 0; Y < Side; ++Y)
     {

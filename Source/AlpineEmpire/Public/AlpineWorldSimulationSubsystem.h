@@ -1,7 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Subsystems/WorldSubsystem.h"
+#include "Subsystems/TickableWorldSubsystem.h"
 #include "AlpineEmpireTypes.h"
 #include "AlpineWorldSimulationSubsystem.generated.h"
 
@@ -9,14 +9,14 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FAlpineTimeChanged, int32, Day, i
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FAlpineWeatherChanged, EAlpineWeather, NewWeather);
 
 UCLASS()
-class ALPINEEMPIRE_API UAlpineWorldSimulationSubsystem : public UWorldSubsystem
+class ALPINEEMPIRE_API UAlpineWorldSimulationSubsystem : public UTickableWorldSubsystem
 {
     GENERATED_BODY()
 
 public:
-    virtual void Tick(float DeltaSeconds);
-    virtual bool IsTickable() const { return !IsTemplate(); }
-    virtual TStatId GetStatId() const;
+    virtual void Tick(float DeltaSeconds) override;
+    virtual bool IsTickable() const override { return !IsTemplate(); }
+    virtual TStatId GetStatId() const override;
 
     UPROPERTY(BlueprintAssignable, Category="Simulation")
     FAlpineTimeChanged OnTimeChanged;

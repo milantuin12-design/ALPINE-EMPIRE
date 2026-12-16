@@ -22,3 +22,4 @@ jobs:
           fs.writeFileSync('/tmp/alpine-game.mjs', match[1]);
           NODE
           node --check /tmp/alpine-game.mjs
+          echo 'ALPINE EMPIRE module syntax is valid'

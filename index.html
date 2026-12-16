@@ -171,7 +171,7 @@ function updateEmpire(dt,now){
  }
  for(let i=0;i<snowCount;i++){const k=i*3;snowPositions[k]+=Math.sin(now*.0003+i)*dt*.6;snowPositions[k+1]-=snowSpeeds[i]*dt;snowPositions[k+2]+=dt*1.1;if(snowPositions[k+1]<0){snowPositions[k+1]=145;snowPositions[k]=(Math.random()-.5)*420;snowPositions[k+2]=(Math.random()-.5)*420}}
  skySnowGeo.attributes.position.needsUpdate=true;
- dayNightTick+=dt;if(dayNightTick>1){dayNightTick=0;const night=empire.clock>19*60||empire.clock<6*60;sun.intensity=night?.22:3.2;scene.background.set(night?0x101e35:0x9bc6e3);scene.fog.color.set(night?0x101e35:0x9bc6e3)}
+ dayNightTick+=dt;if(dayNightTick>1){dayNightTick=0;const night=empire.clock>19*60||empire.clock<6*60;sun.intensity=night ? 0.22 : 3.2;scene.background.set(night?0x101e35:0x9bc6e3);scene.fog.color.set(night?0x101e35:0x9bc6e3)}
  simUiTick+=dt;if(simUiTick>.5){simUiTick=0;updateEmpireUI()}
 }
 

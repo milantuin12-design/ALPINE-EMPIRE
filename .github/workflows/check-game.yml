@@ -23,3 +23,4 @@ jobs:
           NODE
           node --check /tmp/alpine-game.mjs
           echo 'ALPINE EMPIRE module syntax is valid'
+          echo 'Resort systems included in this build'

@@ -83,7 +83,7 @@ const dist=player.position.distanceTo(new THREE.Vector3(-100,height(-100,-340)+1
 const look=new THREE.Vector3(Math.sin(camYaw),0,-Math.cos(camYaw));const desired=player.position.clone().add(new THREE.Vector3(-look.x*17,8+camPitch*10,-look.z*17));camera.position.lerp(desired,1-Math.exp(-5*dt));camera.lookAt(player.position.clone().add(new THREE.Vector3(0,2,0)));if(preview&&placementMode){preview.visible=true}else if(preview){scene.remove(preview);preview=null}updateStats();renderer.render(scene,camera)}
 
 /* ALPINE EMPIRE — resort simulation systems */
-const empire={visitors:0,served:0,staff:0,pisteOpen:true,evening:false,autoLift:true,clock:480,simSeconds:0,revenue:0,capacity:1800,liftName:'Hochgrat Express',weather:'Sneeuw',snowing:true,accident:false};
+const empire={visitors:0,served:0,staff:0,pisteOpen:true,evening:false,autoLift:false,clock:480,simSeconds:0,revenue:0,capacity:1800,liftName:'Hochgrat Express',weather:'Sneeuw',snowing:true,accident:false};
 const visitorActors=[];
 const visitorMaterials=[0xe34f3e,0x2765a8,0xe5b33e,0x35a18b,0x8a64bd,0xf0f0f0];
 const visitorCounter=document.createElement('div');
@@ -124,7 +124,7 @@ function makeVisitor(i){
  const head=new THREE.Mesh(new THREE.SphereGeometry(.34,10,8),mat(0xe0b995));head.position.y=2.05;g.add(head);
  const helmet=new THREE.Mesh(new THREE.SphereGeometry(.36,10,8),mat([0x222b37,0xf0f3f4,0xd94e35][i%3]));helmet.position.y=2.25;g.add(helmet);
  const skis=new THREE.Mesh(new THREE.BoxGeometry(.24,.09,2.5),mat(0x252c35));skis.position.set(0,.12,-.2);g.add(skis);
- scene.add(g);const actor={group:g,t:0,phase:'queue',wait:Math.random()*8,skill:.7+Math.random()*.7};visitorActors.push(actor);return actor;
+ const rideSeat=new THREE.Mesh(new THREE.BoxGeometry(1.5,.18,.65),mat(0x303a43));rideSeat.position.y=.35;g.add(rideSeat);rideSeat.visible=false;scene.add(g);g.position.set(-100+Math.random()*10,height(-100,-340)+1,-340+Math.random()*10);const actor={group:g,seat:rideSeat,t:0,rideT:0,phase:'queue',wait:Math.random()*8,skill:.7+Math.random()*.7};visitorActors.push(actor);return actor;
 }
 function addVisitorBatch(n){for(let i=0;i<n&&visitorActors.length<65;i++)makeVisitor(visitorActors.length)}
 addVisitorBatch(22);
@@ -165,7 +165,8 @@ function updateEmpire(dt,now){
  const scheduled=empire.clock>=openAt&&empire.clock<closeAt;
  if(empire.autoLift&&scheduled!==liftOn){liftOn=scheduled;updateEmpireUI()}
  for(const a of visitorActors){
-  if(a.phase==='queue'){a.wait-=dt;if(a.wait<=0&&liftOn&&empire.pisteOpen){a.phase='ski';a.t=1;a.wait=0}}
+  if(a.phase==='queue'){a.wait-=dt;if(a.wait<=0&&liftOn&&empire.pisteOpen){a.phase='ride';a.rideT=0;a.seat.visible=true}}
+  else if(a.phase==='ride'&&liftOn){a.rideT=Math.min(1,a.rideT+dt/5);const x=-100+280*a.rideT,z=-340+580*a.rideT;a.group.position.set(x,height(x,z)+13,z);a.group.rotation.y=Math.atan2(280,-580);if(a.rideT>=1){a.phase='ski';a.t=1;a.seat.visible=false}}
   else if(a.phase==='ski'&&empire.pisteOpen){a.t-=dt*.075*a.skill*liftSpeed;const pt=pisteCurve.getPointAt(Math.max(0,a.t));a.group.position.set(pt.x,height(pt.x,pt.z)+1,pt.z);const tangent=pisteCurve.getTangentAt(Math.max(.001,a.t));a.group.rotation.y=Math.atan2(-tangent.x,-tangent.z);if(a.t<=0){a.phase='queue';a.wait=2+Math.random()*6;empire.served++;empire.revenue+=18;money+=18}}
  }
  for(let i=0;i<snowCount;i++){const k=i*3;snowPositions[k]+=Math.sin(now*.0003+i)*dt*.6;snowPositions[k+1]-=snowSpeeds[i]*dt;snowPositions[k+2]+=dt*1.1;if(snowPositions[k+1]<0){snowPositions[k+1]=145;snowPositions[k]=(Math.random()-.5)*420;snowPositions[k+2]=(Math.random()-.5)*420}}

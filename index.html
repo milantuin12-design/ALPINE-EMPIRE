@@ -94,11 +94,12 @@ const rockInstances=new THREE.InstancedMesh(rockGeo,rockFace,boulderData.length)
 boulderData.forEach((b,i)=>{rockDummy.position.set(b.x,height(b.x,b.z)+b.s*.28,b.z);rockDummy.rotation.set(Math.random(),Math.random(),Math.random());rockDummy.scale.setScalar(b.s);rockDummy.updateMatrix();rockInstances.setMatrixAt(i,rockDummy.matrix);rockDummy.position.set(b.x,height(b.x,b.z)+b.s*.65,b.z);rockDummy.scale.set(b.s*.64,b.s*.16,b.s*.64);rockDummy.updateMatrix();snowRockInstances.setMatrixAt(i,rockDummy.matrix)});
 rockInstances.castShadow=true;rockInstances.receiveShadow=true;scene.add(rockInstances,snowRockInstances);
 function markerPole(x,z){const y=height(x,z);const post=new THREE.Mesh(new THREE.CylinderGeometry(.07,.1,1.9,6),mat(0xd94e35));post.position.set(x,y+1,z);scene.add(post);const top=new THREE.Mesh(new THREE.SphereGeometry(.12,8,6),mat(0xffffff));top.position.set(x,y+2,z);scene.add(top)}
-for(let i=0;i<70;i++){const t=i/69,pt=pisteCurve.getPointAt(t),tan=pisteCurve.getTangentAt(t),side=new THREE.Vector3(-tan.z,0,tan.x).normalize();if(i%2===0){markerPole(pt.x+side.x*15,pt.z+side.z*15);markerPole(pt.x-side.x*15,pt.z-side.z*15)}}
+// Piste markers are placed after pisteCurve has been initialized.
 
 // piste ribbons
 function ribbon(points,width,color){const curve=new THREE.CatmullRomCurve3(points.map(v=>new THREE.Vector3(v[0],height(v[0],v[1])+.8,v[1])));const verts=[],idx=[];const n=180;for(let i=0;i<=n;i++){const t=i/n,q=curve.getPoint(t),tan=curve.getTangent(t),side=new THREE.Vector3(-tan.z,0,tan.x).normalize();verts.push(q.x+side.x*width/2,q.y,q.z+side.z*width/2,q.x-side.x*width/2,q.y,q.z-side.z*width/2);if(i<n){let k=i*2;idx.push(k,k+1,k+2,k+1,k+3,k+2)}}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));g.setIndex(idx);g.computeVertexNormals();const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color,roughness:.94,side:THREE.DoubleSide}));m.receiveShadow=true;scene.add(m);return curve}
 const pisteCurve=ribbon([[-20,-360],[-10,-270],[15,-190],[35,-90],[60,20],[90,130],[140,250]],28,0xf8fbff);
+for(let i=0;i<70;i++){const t=i/69,pt=pisteCurve.getPointAt(t),tan=pisteCurve.getTangentAt(t),side=new THREE.Vector3(-tan.z,0,tan.x).normalize();if(i%2===0){markerPole(pt.x+side.x*15,pt.z+side.z*15);markerPole(pt.x-side.x*15,pt.z-side.z*15)}}
 
 const slopeLights=[];
 function addSlopeLights(curve){

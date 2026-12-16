@@ -232,7 +232,7 @@ function updateEmpireUI(){
  document.querySelector('#autoLiftStatus').textContent=empire.autoLift?'Medewerkers bedienen liften':'Handmatige bediening';
  document.querySelector('#staffStatus').textContent=empire.staff?empire.staff+' medewerkers: '+empire.staffList.map(s=>s.role).join(', '):'Nog geen medewerkers aangenomen.';
  document.querySelector('#liftDetails').textContent=empire.liftName+' · '+empire.capacity.toLocaleString('nl-NL')+' personen/uur · '+(liftOn?'in bedrijf':'stilgezet')+(empire.cabinsStored?' · cabines geparkeerd':'');
- document.querySelector('#liftstate').textContent=empire.liftName+' · '+(liftOn?'draait':'gesloten');
+ document.querySelector('#liftstate').textContent=empire.liftName+' · '+(liftOn?'draait':'gesloten');document.querySelector('#liftbox b').textContent=empire.liftName;
  const extraLines=customBuilds.map(d=>'• '+(d.name||({lift:'Stoeltjeslift',gondola:'Gondel',drag:'Ankerlift',carpet:'Lopende band',cannon:'Sneeuwkanon',piste:'Piste',hut:'Restaurant'}[d.type]||'Onderdeel'))+' — '+(d.capacity?(d.capacity.toLocaleString('nl-NL')+(d.type==='hut'?' plaatsen':' personen/uur')):d.type)).join('<br>');document.querySelector('#assetlist').innerHTML='• '+empire.liftName+' — '+(liftOn?'open':'gesloten')+'<br>• Panorama piste — '+(empire.pisteOpen?'open':'gesloten')+'<br>• Alpenblick — 80 plaatsen'+(extraLines?'<br>'+extraLines:'');
 }
 document.querySelector('#renameLift').onclick=()=>{const v=prompt('Nieuwe naam voor de hoofdlift:',empire.liftName);if(v&&v.trim()){empire.liftName=v.trim().slice(0,32);updateEmpireUI();toast('Liftnaam gewijzigd naar '+empire.liftName)}};
@@ -260,7 +260,7 @@ const originalLoad=document.querySelector('#loadWorld').onclick;
 document.querySelector('#loadWorld').onclick=()=>{if(originalLoad)originalLoad();try{const raw=localStorage.getItem('alpine-empire-management-v1');if(raw){const d=JSON.parse(raw);Object.assign(empire,d.empire||{});liftOn=!!d.liftOn;liftSpeed=d.liftSpeed||1;money=d.money||money;updateEmpireUI();updateStats()}}catch(e){toast('Opslag kon niet volledig worden geladen')}};
 let simUiTick=0,dayNightTick=0,staffCostClock=0;
 function updateEmpire(dt,now){
- empire.simSeconds+=dt;empire.clock=(480+(empire.simSeconds/180)*720)%(24*60);staffCostClock+=dt;if(staffCostClock>45){staffCostClock=0;const wages=empire.staffList.reduce((sum,s)=>sum+s.wage,0);if(wages){money=Math.max(0,money-wages);toast('Personeelskosten: € '+wages+' per speeldag')}}
+ empire.simSeconds+=dt;empire.clock=(480+(empire.simSeconds/180)*720)%(24*60);staffCostClock+=dt;if(staffCostClock>360){staffCostClock=0;const wages=empire.staffList.reduce((sum,s)=>sum+s.wage,0);if(wages){money=Math.max(0,money-wages);toast('Personeelskosten: € '+wages+' per speeldag')}}
  const ov=document.querySelector('#liftOpenTime').value||'08:00',cv=empire.evening?'21:00':(document.querySelector('#liftCloseTime').value||'18:00');
  const openAt=Number(ov.slice(0,2))*60+Number(ov.slice(3,5)),closeAt=Number(cv.slice(0,2))*60+Number(cv.slice(3,5));
  const scheduled=empire.clock>=openAt&&empire.clock<closeAt;

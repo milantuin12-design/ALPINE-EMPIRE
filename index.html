@@ -103,12 +103,13 @@ function conveyorBelt(x1,z1,x2,z2){
  for(const side of [-1,1]){const rail=new THREE.Mesh(new THREE.BoxGeometry(.22,1,len),mat(0xb9c8ce));rail.position.copy(mid);rail.position.x+=Math.cos(angle)*side*1.65;rail.position.y+=.55;rail.rotation.y=angle;scene.add(rail)}
  const canopy=new THREE.Mesh(new THREE.BoxGeometry(4,.25,len),mat(0xdce9ee));canopy.position.copy(mid);canopy.position.y+=3;canopy.rotation.y=angle;scene.add(canopy);
 }
+const cannonEmitters=[];
 function placeSnowCannon(x,z){
  const y=height(x,z),g=new THREE.Group();g.position.set(x,y,z);
  const base=new THREE.Mesh(new THREE.CylinderGeometry(.8,1.1,.7,10),mat(0x39464d));g.add(base);
  const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.38,.55,2.8,12),mat(0xc9d4da));barrel.rotation.z=-.8;barrel.position.set(0,1.3,-.6);g.add(barrel);
  const ring=new THREE.Mesh(new THREE.TorusGeometry(.42,.12,8,18),mat(0x4c5a62));ring.position.set(0,2.1,-1.3);ring.rotation.x=Math.PI/2;g.add(ring);
- const leg=new THREE.Mesh(new THREE.CylinderGeometry(.1,.13,1.5,8),mat(0x66757c));leg.position.y=-.7;g.add(leg);scene.add(g);return g;
+ const leg=new THREE.Mesh(new THREE.CylinderGeometry(.1,.13,1.5,8),mat(0x66757c));leg.position.y=-.7;g.add(leg);const plumeGeo=new THREE.BufferGeometry(),plumePos=new Float32Array(90*3);for(let i=0;i<90;i++){plumePos[i*3]=(Math.random()-.5)*2;plumePos[i*3+1]=Math.random()*2;plumePos[i*3+2]=-Math.random()*5}plumeGeo.setAttribute('position',new THREE.BufferAttribute(plumePos,3));const plume=new THREE.Points(plumeGeo,new THREE.PointsMaterial({color:0xffffff,size:.65,transparent:true,opacity:.8}));plume.position.set(0,2,-1.8);g.add(plume);cannonEmitters.push({geo:plumeGeo,positions:plumePos,plume});scene.add(g);return g;
 }
 function placeAt(point){
  if(!placementMode||!point)return;
@@ -130,7 +131,19 @@ function placeAt(point){
  assets++;money-=cost;customBuilds.push({type:what,name:assetName.trim()||'Nieuw onderdeel',capacity:assetCapacity,ax:a.x,az:a.z,bx:b.x,bz:b.z});setPlacement(null);updateStats();updateAssets();toast(what==='lift'?'Stoeltjeslift geplaatst':what==='gondola'?'Gondel geplaatst':what==='drag'?'Ankerlift geplaatst':what==='carpet'?'Lopende band geplaatst':'Piste gemarkeerd')
 }
 
-function cableLift(x1,z1,x2,z2,gondola=false){const y1=height(x1,z1)+17,y2=height(x2,z2)+17;const a=new THREE.Vector3(x1,y1,z1),b=new THREE.Vector3(x2,y2,z2);const cable=new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,a.distanceTo(b),8),mat(0x4c555b));cable.position.copy(a).add(b).multiplyScalar(.5);cable.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),b.clone().sub(a).normalize());scene.add(cable);for(let i=0;i<8;i++){const t=i/7,pt=a.clone().lerp(b,t);const pole=new THREE.Mesh(new THREE.CylinderGeometry(.45,.7,Math.max(5,pt.y-height(pt.x,pt.z)-2),8),mat(0x68737a));pole.position.set(pt.x,height(pt.x,pt.z)+Math.max(5,pt.y-height(pt.x,pt.z)-2)/2,pt.z);pole.castShadow=true;scene.add(pole);const arm=new THREE.Mesh(new THREE.BoxGeometry(8,.6,.7),mat(0x424b51));arm.position.set(pt.x,pt.y,pt.z);scene.add(arm)}
+
+function liftTerminal(x,z,gondola=false){
+ const y=height(x,z),g=new THREE.Group();g.position.set(x,y,z);
+ const base=new THREE.Mesh(new THREE.BoxGeometry(15,6,12),mat(0x5c6971));base.position.y=3;g.add(base);
+ const glassFront=new THREE.Mesh(new THREE.BoxGeometry(13,3.8,.18),glass);glassFront.position.set(0,4.2,6.1);g.add(glassFront);
+ const roof=new THREE.Mesh(new THREE.BoxGeometry(17,1,14),mat(0x34434c));roof.position.y=6.2;g.add(roof);
+ const wheel=new THREE.Mesh(new THREE.TorusGeometry(3.2,.35,12,32),mat(0x313b42));wheel.position.set(0,8,-2);wheel.rotation.y=Math.PI/2;g.add(wheel);
+ const hub=new THREE.Mesh(new THREE.CylinderGeometry(.65,.65,1.4,16),mat(0x9caab1));hub.position.set(0,8,-2);hub.rotation.z=Math.PI/2;g.add(hub);
+ const sign=new THREE.Mesh(new THREE.BoxGeometry(6,.8,.2),mat(0x1d526a));sign.position.set(0,5.5,6.3);g.add(sign);
+ scene.add(g);g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
+}
+
+function cableLift(x1,z1,x2,z2,gondola=false){const y1=height(x1,z1)+17,y2=height(x2,z2)+17;const a=new THREE.Vector3(x1,y1,z1),b=new THREE.Vector3(x2,y2,z2);const cable=new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,a.distanceTo(b),8),mat(0x4c555b));cable.position.copy(a).add(b).multiplyScalar(.5);cable.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),b.clone().sub(a).normalize());scene.add(cable);liftTerminal(x1,z1,gondola);liftTerminal(x2,z2,gondola);for(let i=0;i<8;i++){const t=i/7,pt=a.clone().lerp(b,t);const pole=new THREE.Mesh(new THREE.CylinderGeometry(.45,.7,Math.max(5,pt.y-height(pt.x,pt.z)-2),8),mat(0x68737a));pole.position.set(pt.x,height(pt.x,pt.z)+Math.max(5,pt.y-height(pt.x,pt.z)-2)/2,pt.z);pole.castShadow=true;scene.add(pole);const arm=new THREE.Mesh(new THREE.BoxGeometry(8,.6,.7),mat(0x424b51));arm.position.set(pt.x,pt.y,pt.z);scene.add(arm)}
 for(let i=0;i<10;i++){const group=new THREE.Group();const cabin=new THREE.Mesh(gondola?new THREE.BoxGeometry(3.2,2.5,2.5):new THREE.BoxGeometry(3.7,.35,1.1),gondola?red:mat(0x394b59));group.add(cabin);if(gondola){const win=new THREE.Mesh(new THREE.BoxGeometry(3.25,1.3,2.55),glass);win.position.y=.15;group.add(win)}else{for(let j=-1;j<=1;j++){const seat=new THREE.Mesh(new THREE.BoxGeometry(.8,.3,.85),red);seat.position.set(j*1.1,-.5,0);group.add(seat)}}const hanger=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,2.1,6),mat(0x333a40));hanger.position.y=1.25;group.add(hanger);scene.add(group);cabins.push({group,a,b,t:i/10,gondola})}}
 cableLift(-100,-340,180,240,false);
 function addLift(gondola){cableLift(-175,-270,130,260,gondola);assets++;money-=gondola?450000:280000;updateStats();toast(gondola?'Nieuwe gondelbaan geplaatst':'Nieuwe stoeltjeslift geplaatst');updateAssets()}
@@ -244,6 +257,7 @@ function updateEmpire(dt,now){
   else if(a.phase==='ride'&&liftOn){a.rideT=Math.min(1,a.rideT+dt/5);const x=-100+280*a.rideT,z=-340+580*a.rideT;a.group.position.set(x,height(x,z)+13,z);a.group.rotation.y=Math.atan2(280,-580);if(a.rideT>=1){a.phase='ski';a.t=1;a.seat.visible=false}}
   else if(a.phase==='ski'&&empire.pisteOpen){a.t-=dt*.075*a.skill*liftSpeed;const pt=pisteCurve.getPointAt(Math.max(0,a.t));a.group.position.set(pt.x,height(pt.x,pt.z)+1,pt.z);const tangent=pisteCurve.getTangentAt(Math.max(.001,a.t));a.group.rotation.y=Math.atan2(-tangent.x,-tangent.z);if(a.t<=0){a.phase='queue';a.wait=2+Math.random()*6;empire.served++;empire.revenue+=18;money+=18}}
  }
+ for(const emitter of cannonEmitters){for(let i=0;i<90;i++){const k=i*3;emitter.positions[k]+=(Math.random()-.5)*dt*1.5;emitter.positions[k+1]+=dt*(2+Math.random()*2);emitter.positions[k+2]-=dt*(2+Math.random()*2);if(emitter.positions[k+1]>10){emitter.positions[k]=0;emitter.positions[k+1]=Math.random();emitter.positions[k+2]=0}}emitter.geo.attributes.position.needsUpdate=true;emitter.plume.visible=empire.snowing}
  for(let i=0;i<snowCount;i++){const k=i*3;snowPositions[k]+=Math.sin(now*.0003+i)*dt*.6;snowPositions[k+1]-=snowSpeeds[i]*dt;snowPositions[k+2]+=dt*1.1;if(snowPositions[k+1]<0){snowPositions[k+1]=145;snowPositions[k]=(Math.random()-.5)*420;snowPositions[k+2]=(Math.random()-.5)*420}}
  skySnowGeo.attributes.position.needsUpdate=true;
  dayNightTick+=dt;if(dayNightTick>1){dayNightTick=0;const night=empire.clock>19*60||empire.clock<6*60;sun.intensity=night ? 0.22 : 3.2;scene.background.set(night?0x101e35:0x9bc6e3);scene.fog.color.set(night?0x101e35:0x9bc6e3)}

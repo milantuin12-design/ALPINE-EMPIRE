@@ -191,6 +191,7 @@ systems.innerHTML='<h2>RESORT OPERATIES</h2>'+
 '<button class="btn" id="pisteToggle"><strong>⛔ Piste sluiten / openen</strong><span id="pisteStatus">Panorama piste · open</span></button>'+
 '<button class="btn" id="accidentBtn"><strong>⚠ Ongeval melden</strong><span>Sluit piste en plaats afzetting</span></button>'+
 '<button class="btn" id="rescueBtn"><strong>✚ Reddingsdienst sturen</strong><span>Laat de pistepatrouille de piste vrijgeven</span></button>'+
+'<button class="btn" id="groomBtn"><strong>🚜 Piste prepareren</strong><span>Stuur de pisteploeg met de pistenbully</span></button>'+
 '<button class="btn" id="eveningBtn"><strong>☾ Av skiën</strong><span>Verleng opening tot 21:00</span></button>'+
 '<button class="btn" id="storeCabins"><strong>▣ Cabines parkeren</strong><span>Haal alle cabines van de kabel</span></button>'+
 '<button class="btn" id="returnCabins"><strong>↗ Cabines terugplaatsen</strong><span>Breng cabines terug op de baan</span></button>'+
@@ -221,6 +222,20 @@ function makeVisitor(i){
 }
 function addVisitorBatch(n){for(let i=0;i<n&&visitorActors.length<65;i++)makeVisitor(visitorActors.length)}
 addVisitorBatch(22);
+
+let groomingActive=false,groomT=0,groomTracksDone=false;
+const groomer=new THREE.Group();
+const trackMat=mat(0x26343b),catBody=mat(0xe5a92f),catGlass=new THREE.MeshStandardMaterial({color:0x9bd8e8,metalness:.15,roughness:.2});
+const catBase=new THREE.Mesh(new THREE.BoxGeometry(5,.8,6),trackMat);catBase.position.y=.9;groomer.add(catBase);
+for(const side of [-1,1]){const track=new THREE.Mesh(new THREE.BoxGeometry(.8,1.35,6.2),trackMat);track.position.set(side*2.35,.8,0);groomer.add(track)}
+const catCab=new THREE.Mesh(new THREE.BoxGeometry(3,2.4,2.8),catBody);catCab.position.set(0,2.3,-1.2);groomer.add(catCab);
+const catWind=new THREE.Mesh(new THREE.BoxGeometry(2.6,1.3,.12),catGlass);catWind.position.set(0,2.55,.23);groomer.add(catWind);
+const blade=new THREE.Mesh(new THREE.BoxGeometry(5.2,.7,.35),mat(0xc5d0d5));blade.position.set(0,.65,3.3);groomer.add(blade);
+const beacon=new THREE.Mesh(new THREE.SphereGeometry(.25,8,8),mat(0xffc52f));beacon.position.set(0,3.65,-1.2);groomer.add(beacon);
+groomer.visible=false;scene.add(groomer);
+const groomTracksGroup=new THREE.Group();scene.add(groomTracksGroup);
+function createGroomTracks(){groomTracksGroup.clear();for(const offset of [-5,-2,2,5]){const pts=[];for(let i=0;i<=100;i++){const t=i/100,p=pisteCurve.getPointAt(t),tan=pisteCurve.getTangentAt(t),side=new THREE.Vector3(-tan.z,0,tan.x).normalize();pts.push(new THREE.Vector3(p.x+side.x*offset,p.y+1.05,p.z+side.z*offset))}const curve=new THREE.CatmullRomCurve3(pts);const strip=new THREE.Mesh(new THREE.TubeGeometry(curve,100,.12,4,false),mat(0xd5e4ec));groomTracksGroup.add(strip)}}
+
 function updateEmpireUI(){
  document.querySelector('#money').textContent='€ '+Math.max(0,money).toLocaleString('nl-NL');
  document.querySelector('#visitorCount').textContent=visitorActors.length;
@@ -248,6 +263,7 @@ document.querySelector('#storeCabins').onclick=()=>{if(!liftOn){for(const c of c
 document.querySelector('#returnCabins').onclick=()=>{for(const c of cabins)c.group.visible=true;empire.cabinsStored=false;updateEmpireUI();toast('Cabines terug op de kabel')};
 document.querySelector('#pisteToggle').onclick=()=>{empire.pisteOpen=!empire.pisteOpen;barrierGroup.visible=!empire.pisteOpen;if(!empire.pisteOpen)makeBarrier();updateEmpireUI();toast(empire.pisteOpen?'Panorama piste geopend':'Panorama piste gesloten')};
 document.querySelector('#accidentBtn').onclick=()=>{empire.pisteOpen=false;empire.accident=true;barrierGroup.visible=true;makeBarrier();updateEmpireUI();toast('Ongeval gemeld: piste afgesloten. Stuur reddingsdienst.')};document.querySelector('#rescueBtn').onclick=()=>{if(!empire.staffList.some(s=>s.role==='Pistepatrouille / redding')){toast('Neem eerst pistepatrouille / redding aan');return}if(!empire.accident){toast('Er is geen ongeval gemeld');return}empire.accident=false;empire.pisteOpen=true;barrierGroup.visible=false;updateEmpireUI();toast('Pistepatrouille heeft de piste gecontroleerd en vrijgegeven')};
+document.querySelector('#groomBtn').onclick=()=>{if(!empire.staffList.some(s=>s.role==='Pistepreparateur')){toast('Neem eerst een pistepreparateur aan');return}if(groomingActive){toast('Pisteploeg is al bezig');return}if(!empire.pisteOpen){toast('Open eerst de piste na inspectie');return}groomingActive=true;groomT=0;groomer.visible=true;groomTracksGroup.visible=false;toast('Pistenbully vertrekt om de piste te prepareren')};
 document.querySelector('#eveningBtn').onclick=()=>{empire.evening=!empire.evening;document.querySelector('#eveningBtn span').textContent=empire.evening?'Avondskiën actief · tot 21:00':'Verleng opening tot 21:00';updateEmpireUI();toast(empire.evening?'Avondskiën ingeschakeld':'Avondskiën uitgeschakeld')};
 document.querySelector('#autoLiftBtn').onclick=()=>{if(!empire.staffList.some(s=>s.role==='Liftoperator')){toast('Neem eerst een liftoperator aan');return}empire.autoLift=!empire.autoLift;updateEmpireUI();toast(empire.autoLift?'Automatische liftbediening actief':'Handmatige liftbediening actief')};
 document.querySelector('#weatherBtn').onclick=()=>{empire.snowing=!empire.snowing;snowParticles.visible=empire.snowing;empire.weather=empire.snowing?'Sneeuw':'Bewolkt';document.querySelector('#weatherBtn span').textContent=empire.snowing?'Sneeuwval actief':'Sneeuwval uit';toast('Weer: '+empire.weather)};
@@ -265,6 +281,7 @@ function updateEmpire(dt,now){
  const openAt=Number(ov.slice(0,2))*60+Number(ov.slice(3,5)),closeAt=Number(cv.slice(0,2))*60+Number(cv.slice(3,5));
  const scheduled=empire.clock>=openAt&&empire.clock<closeAt;
  if(empire.autoLift&&scheduled!==liftOn){liftOn=scheduled;if(!scheduled&&empire.staffList.some(s=>s.role==='Liftoperator')){for(const cab of cabins)cab.group.visible=false;empire.cabinsStored=true}else if(scheduled){for(const cab of cabins)cab.group.visible=true;empire.cabinsStored=false}updateEmpireUI()}
+ if(groomingActive){groomT=Math.min(1,groomT+dt/32);const gp=pisteCurve.getPointAt(groomT),gt=pisteCurve.getTangentAt(groomT);groomer.position.set(gp.x,height(gp.x,gp.z)+1,gp.z);groomer.rotation.y=Math.atan2(-gt.x,-gt.z);if(groomT>=1){groomingActive=false;groomer.visible=false;createGroomTracks();groomTracksGroup.visible=true;empire.pistePrepared=true;toast('Piste is geprepareerd en klaar voor gebruik')}}
  for(const a of visitorActors){
   if(a.phase==='queue'){a.group.position.set(a.queueX,height(a.queueX,a.queueZ)+1,a.queueZ);a.wait-=dt;if(a.wait<=0&&liftOn&&empire.pisteOpen){a.phase='ride';a.rideT=0;a.seat.visible=true}}
   else if(a.phase==='ride'&&liftOn){a.rideT=Math.min(1,a.rideT+dt/5);const x=-100+280*a.rideT,z=-340+580*a.rideT;a.group.position.set(x,height(x,z)+13,z);a.group.rotation.y=Math.atan2(280,-580);if(a.rideT>=1){a.phase='ski';a.t=1;a.seat.visible=false}}

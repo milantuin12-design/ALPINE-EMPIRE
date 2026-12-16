@@ -76,11 +76,104 @@ function toast(s){const el=document.querySelector('#toast');el.textContent=s;el.
 function updateStats(){document.querySelector('#money').textContent='€ '+Math.max(0,money).toLocaleString('nl-NL');document.querySelector('#speed').textContent=Math.round(velocity.length()*3.6)+' km/u';document.querySelector('#liftstate').textContent='Hochgrat Express · '+(liftOn?'draait':'gesloten')}
 function updateAssets(){document.querySelector('#assetlist').innerHTML='• Hochgrat Express — '+(liftOn?'open':'gesloten')+'<br>• Panorama piste — open<br>• Alpenblick — 80 plaatsen<br>• '+(assets-2)+' extra infrastructuur'}
 document.querySelector('#buildlift').onclick=()=>setPlacement('lift');document.querySelector('#buildgondola').onclick=()=>setPlacement('gondola');document.querySelector('#buildpiste').onclick=()=>setPlacement('piste');document.querySelector('#buildhut').onclick=()=>setPlacement('hut');document.querySelector('#saveWorld').onclick=()=>{localStorage.setItem('alpine-empire-builds-v1',JSON.stringify(customBuilds));document.querySelector('#saveState').textContent=customBuilds.length+' eigen bouwwerken opgeslagen op deze computer.';toast('Je skigebied is opgeslagen!')};document.querySelector('#loadWorld').onclick=()=>{const raw=localStorage.getItem('alpine-empire-builds-v1');if(!raw){toast('Er is nog geen opgeslagen wereld.');return}const data=JSON.parse(raw);for(const d of data){if(d.type==='hut')building(d.x,d.z);else if(d.type==='lift'||d.type==='gondola')cableLift(d.ax,d.az,d.bx,d.bz,d.type==='gondola');else if(d.type==='piste')ribbon([[d.ax,d.az],[(d.ax+d.bx)/2+12,(d.az+d.bz)/2],[d.bx,d.bz]],18,0xfafcff);customBuilds.push(d)}assets+=data.length;updateStats();updateAssets();document.querySelector('#saveState').textContent=data.length+' bouwwerken geladen.';toast('Opgeslagen skigebied geladen')};document.querySelector('#liftToggle').onclick=()=>{liftOn=!liftOn;updateAssets();updateStats()};document.querySelector('#liftFaster').onclick=()=>{liftSpeed=Math.min(2,liftSpeed+.15);toast('Liftsnelheid: '+Math.round(liftSpeed*100)+'%')};document.querySelector('#liftSlower').onclick=()=>{liftSpeed=Math.max(.4,liftSpeed-.15);toast('Liftsnelheid: '+Math.round(liftSpeed*100)+'%')};
-let prev=performance.now();function animate(now){requestAnimationFrame(animate);const dt=Math.min(.04,(now-prev)/1000);prev=now;
+let prev=performance.now();function animate(now){requestAnimationFrame(animate);const dt=Math.min(.04,(now-prev)/1000);prev=now;updateEmpire(dt,now);
 const forward=new THREE.Vector3(Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,Math.sin(yaw));let accel=new THREE.Vector3();const moving=keys.KeyW||keys.ArrowUp||keys.KeyS||keys.ArrowDown||keys.KeyA||keys.ArrowLeft||keys.KeyD||keys.ArrowRight;if(keys.KeyW||keys.ArrowUp)accel.add(forward);if(keys.KeyS||keys.ArrowDown)accel.sub(forward);if(keys.KeyD||keys.ArrowRight)accel.add(right);if(keys.KeyA||keys.ArrowLeft)accel.sub(right);if(accel.lengthSq()>0){accel.normalize();yaw=Math.atan2(accel.x,-accel.z)}accel.multiplyScalar(keys.ShiftLeft||keys.ShiftRight?9:38);velocity.addScaledVector(accel,dt);const horizontalSpeed=Math.hypot(velocity.x,velocity.z),maxSpeed=keys.ShiftLeft||keys.ShiftRight?7:32;if(horizontalSpeed>maxSpeed){velocity.x*=maxSpeed/horizontalSpeed;velocity.z*=maxSpeed/horizontalSpeed}const friction=moving?0.997:0.985;velocity.x*=Math.pow(friction,dt*60);velocity.z*=Math.pow(friction,dt*60);velocity.y-=22*dt;player.position.addScaledVector(velocity,dt);const floor=height(player.position.x,player.position.z)+1.2;if(player.position.y<floor){player.position.y=floor;velocity.y=Math.max(0,velocity.y);onGround=true}player.rotation.y=yaw;player.rotation.z=THREE.MathUtils.clamp(-velocity.dot(right)*.025,-.35,.35);
 for(const c of cabins){if(liftOn)c.t=(c.t+dt*.035*liftSpeed)%1;const pt=c.a.clone().lerp(c.b,c.t);c.group.position.copy(pt);c.group.rotation.y=Math.atan2(c.b.x-c.a.x,-(c.b.z-c.a.z))}
 const dist=player.position.distanceTo(new THREE.Vector3(-100,height(-100,-340)+10,-340));document.querySelector('#liftbox').style.display=dist<38?'block':'none';
 const look=new THREE.Vector3(Math.sin(camYaw),0,-Math.cos(camYaw));const desired=player.position.clone().add(new THREE.Vector3(-look.x*17,8+camPitch*10,-look.z*17));camera.position.lerp(desired,1-Math.exp(-5*dt));camera.lookAt(player.position.clone().add(new THREE.Vector3(0,2,0)));if(preview&&placementMode){preview.visible=true}else if(preview){scene.remove(preview);preview=null}updateStats();renderer.render(scene,camera)}
+
+/* ALPINE EMPIRE — resort simulation systems */
+const empire={visitors:0,served:0,staff:0,pisteOpen:true,evening:false,autoLift:true,clock:480,simSeconds:0,revenue:0,capacity:1800,liftName:'Hochgrat Express',weather:'Sneeuw',snowing:true,accident:false};
+const visitorActors=[];
+const visitorMaterials=[0xe34f3e,0x2765a8,0xe5b33e,0x35a18b,0x8a64bd,0xf0f0f0];
+const visitorCounter=document.createElement('div');
+visitorCounter.className='panel';
+visitorCounter.style.cssText='position:absolute;left:20px;top:104px;padding:12px 15px;min-width:190px;font-size:11px;line-height:1.9;pointer-events:none';
+visitorCounter.innerHTML='<b style="color:#8deaff;letter-spacing:.12em">RESORT LIVE</b><div>Bezoekers <b id="visitorCount">0</b></div><div>Personeel <b id="staffCount">0</b></div><div>Dagomzet <b id="revenueCount">€ 0</b></div><div>Opening <b id="clockCount">08:00</b></div>';
+document.querySelector('#ui').appendChild(visitorCounter);
+const systems=document.createElement('section');
+systems.className='panel';
+systems.style.cssText='position:absolute;left:20px;top:220px;width:220px;max-height:calc(100vh - 350px);overflow:auto;padding:13px;pointer-events:auto;background:rgba(7,18,30,.86);backdrop-filter:blur(16px);border:1px solid rgba(205,230,255,.2);border-radius:14px';
+systems.innerHTML='<h2>RESORT OPERATIES</h2>'+
+'<button class="btn" id="renameLift"><strong>✎ Liftnaam wijzigen</strong><span>Geef je hoofdlift een eigen naam</span></button>'+
+'<button class="btn" id="capacityLift"><strong>♙ Liftcapaciteit</strong><span>Stel aantal personen per uur in</span></button>'+
+'<button class="btn" id="hireStaff"><strong>＋ Personeel aannemen</strong><span>Operators, pisteploeg en redding</span></button>'+
+'<button class="btn" id="pisteToggle"><strong>⛔ Piste sluiten / openen</strong><span id="pisteStatus">Panorama piste · open</span></button>'+
+'<button class="btn" id="accidentBtn"><strong>⚠ Ongeval melden</strong><span>Sluit piste en plaats afzetting</span></button>'+
+'<button class="btn" id="eveningBtn"><strong>☾ Av skiën</strong><span>Verleng opening tot 21:00</span></button>'+
+'<button class="btn" id="autoLiftBtn"><strong>⚙ Automatische bediening</strong><span id="autoLiftStatus">Medewerkers bedienen liften</span></button>'+
+'<button class="btn" id="weatherBtn"><strong>❄ Weer veranderen</strong><span>Schakel sneeuwval aan of uit</span></button>'+
+'<button class="btn" id="addVisitors"><strong>＋ Dagbezoekers aantrekken</strong><span>Marketingcampagne · € 25.000</span></button>'+
+'<p class="muted" id="staffStatus">Nog geen medewerkers aangenomen.</p>'+
+'<hr style="border-color:#ffffff20;margin:10px 0"><h2>LIFTCONFIGURATIE</h2>'+
+'<label class="muted">Openingstijd</label><input id="liftOpenTime" type="time" value="08:00" style="width:100%;padding:7px;background:#10283a;color:white;border:1px solid #ffffff30;border-radius:6px;margin:4px 0 8px">'+
+'<label class="muted">Sluitingstijd</label><input id="liftCloseTime" type="time" value="18:00" style="width:100%;padding:7px;background:#10283a;color:white;border:1px solid #ffffff30;border-radius:6px;margin:4px 0 8px">'+
+'<div class="muted" id="liftDetails">Hochgrat Express · 1.800 personen/uur</div>';
+document.querySelector('#ui').appendChild(systems);
+const skySnowGeo=new THREE.BufferGeometry();
+const snowCount=650,snowPositions=new Float32Array(snowCount*3),snowSpeeds=new Float32Array(snowCount);
+for(let i=0;i<snowCount;i++){snowPositions[i*3]=(Math.random()-.5)*420;snowPositions[i*3+1]=Math.random()*150+10;snowPositions[i*3+2]=(Math.random()-.5)*420;snowSpeeds[i]=4+Math.random()*8}
+skySnowGeo.setAttribute('position',new THREE.BufferAttribute(snowPositions,3));
+const snowParticles=new THREE.Points(skySnowGeo,new THREE.PointsMaterial({color:0xffffff,size:.75,transparent:true,opacity:.8}));
+scene.add(snowParticles);
+const barrierGroup=new THREE.Group();scene.add(barrierGroup);
+function makeBarrier(){barrierGroup.clear();for(let i=0;i<8;i++){const x=-18+i*5,z=-115;const post=new THREE.Mesh(new THREE.CylinderGeometry(.16,.2,2.1,6),mat(0xd94e35));post.position.set(x,height(x,z)+1,z);barrierGroup.add(post)}const tape=new THREE.Mesh(new THREE.BoxGeometry(39,.18,.18),mat(0xd94e35));tape.position.set(0,height(0,-115)+1.8,-115);barrierGroup.add(tape)}
+function makeVisitor(i){
+ const g=new THREE.Group(),suit=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.95,4,7),mat(visitorMaterials[i%visitorMaterials.length]));
+ suit.position.y=1.2;suit.castShadow=true;g.add(suit);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.34,10,8),mat(0xe0b995));head.position.y=2.05;g.add(head);
+ const helmet=new THREE.Mesh(new THREE.SphereGeometry(.36,10,8),mat([0x222b37,0xf0f3f4,0xd94e35][i%3]));helmet.position.y=2.25;g.add(helmet);
+ const skis=new THREE.Mesh(new THREE.BoxGeometry(.24,.09,2.5),mat(0x252c35));skis.position.set(0,.12,-.2);g.add(skis);
+ scene.add(g);const actor={group:g,t:0,phase:'queue',wait:Math.random()*8,skill:.7+Math.random()*.7};visitorActors.push(actor);return actor;
+}
+function addVisitorBatch(n){for(let i=0;i<n&&visitorActors.length<65;i++)makeVisitor(visitorActors.length)}
+addVisitorBatch(22);
+function updateEmpireUI(){
+ document.querySelector('#money').textContent='€ '+Math.max(0,money).toLocaleString('nl-NL');
+ document.querySelector('#visitorCount').textContent=visitorActors.length;
+ document.querySelector('#staffCount').textContent=empire.staff;
+ document.querySelector('#revenueCount').textContent='€ '+Math.round(empire.revenue).toLocaleString('nl-NL');
+ const hh=Math.floor(empire.clock/60)%24,mm=Math.floor(empire.clock%60);
+ document.querySelector('#clockCount').textContent=String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0');
+ document.querySelector('#pisteStatus').textContent='Panorama piste · '+(empire.pisteOpen?'open':'GESLOTEN');
+ document.querySelector('#autoLiftStatus').textContent=empire.autoLift?'Medewerkers bedienen liften':'Handmatige bediening';
+ document.querySelector('#staffStatus').textContent=empire.staff?empire.staff+' medewerkers actief · lift- en pisteploeg':'Nog geen medewerkers aangenomen.';
+ document.querySelector('#liftDetails').textContent=empire.liftName+' · '+empire.capacity.toLocaleString('nl-NL')+' personen/uur · '+(liftOn?'in bedrijf':'stilgezet');
+ document.querySelector('#liftstate').textContent=empire.liftName+' · '+(liftOn?'draait':'gesloten');
+ document.querySelector('#assetlist').innerHTML='• '+empire.liftName+' — '+(liftOn?'open':'gesloten')+'<br>• Panorama piste — '+(empire.pisteOpen?'open':'gesloten')+'<br>• Alpenblick — 80 plaatsen<br>• '+(assets-2)+' extra infrastructuur';
+}
+document.querySelector('#renameLift').onclick=()=>{const v=prompt('Nieuwe naam voor de hoofdlift:',empire.liftName);if(v&&v.trim()){empire.liftName=v.trim().slice(0,32);updateEmpireUI();toast('Liftnaam gewijzigd naar '+empire.liftName)}};
+document.querySelector('#capacityLift').onclick=()=>{const v=Number(prompt('Capaciteit in personen per uur:',empire.capacity));if(Number.isFinite(v)&&v>=100&&v<=6000){empire.capacity=Math.round(v);updateEmpireUI();toast('Liftcapaciteit aangepast')}else toast('Vul een getal tussen 100 en 6000 in')};
+document.querySelector('#hireStaff').onclick=()=>{if(money<18000){toast('Niet genoeg geld voor personeel');return}money-=18000;empire.staff++;updateEmpireUI();updateStats();toast('Medewerker aangenomen · € 18.000')};
+document.querySelector('#pisteToggle').onclick=()=>{empire.pisteOpen=!empire.pisteOpen;barrierGroup.visible=!empire.pisteOpen;if(!empire.pisteOpen)makeBarrier();updateEmpireUI();toast(empire.pisteOpen?'Panorama piste geopend':'Panorama piste gesloten')};
+document.querySelector('#accidentBtn').onclick=()=>{empire.pisteOpen=false;empire.accident=true;barrierGroup.visible=true;makeBarrier();updateEmpireUI();toast('Ongeval gemeld: piste afgesloten. Stuur reddingsdienst.')};
+document.querySelector('#eveningBtn').onclick=()=>{empire.evening=!empire.evening;document.querySelector('#eveningBtn span').textContent=empire.evening?'Avondskiën actief · tot 21:00':'Verleng opening tot 21:00';updateEmpireUI();toast(empire.evening?'Avondskiën ingeschakeld':'Avondskiën uitgeschakeld')};
+document.querySelector('#autoLiftBtn').onclick=()=>{empire.autoLift=!empire.autoLift;updateEmpireUI();toast(empire.autoLift?'Automatische liftbediening actief':'Handmatige liftbediening actief')};
+document.querySelector('#weatherBtn').onclick=()=>{empire.snowing=!empire.snowing;snowParticles.visible=empire.snowing;empire.weather=empire.snowing?'Sneeuw':'Bewolkt';document.querySelector('#weatherBtn span').textContent=empire.snowing?'Sneeuwval actief':'Sneeuwval uit';toast('Weer: '+empire.weather)};
+document.querySelector('#addVisitors').onclick=()=>{if(money<25000){toast('Niet genoeg geld voor marketing');return}money-=25000;addVisitorBatch(12);updateEmpireUI();updateStats();toast('Marketingcampagne gestart: nieuwe gasten onderweg')};
+document.querySelector('#liftToggle').onclick=()=>{liftOn=!liftOn;updateEmpireUI();updateStats();toast(liftOn?'Lift gestart':'Lift stilgezet')};
+document.querySelector('#liftFaster').onclick=()=>{liftSpeed=Math.min(2,liftSpeed+.15);toast('Liftsnelheid: '+Math.round(liftSpeed*100)+'%')};
+document.querySelector('#liftSlower').onclick=()=>{liftSpeed=Math.max(.4,liftSpeed-.15);toast('Liftsnelheid: '+Math.round(liftSpeed*100)+'%')};
+document.querySelector('#saveWorld').onclick=()=>{localStorage.setItem('alpine-empire-builds-v1',JSON.stringify(customBuilds));localStorage.setItem('alpine-empire-management-v1',JSON.stringify({empire:{...empire},liftOn,liftSpeed,money}));document.querySelector('#saveState').textContent=customBuilds.length+' bouwwerken + resortinstellingen opgeslagen.';toast('Je skigebied is opgeslagen!')};
+const originalLoad=document.querySelector('#loadWorld').onclick;
+document.querySelector('#loadWorld').onclick=()=>{if(originalLoad)originalLoad();try{const raw=localStorage.getItem('alpine-empire-management-v1');if(raw){const d=JSON.parse(raw);Object.assign(empire,d.empire||{});liftOn=!!d.liftOn;liftSpeed=d.liftSpeed||1;money=d.money||money;updateEmpireUI();updateStats()}}catch(e){toast('Opslag kon niet volledig worden geladen')}};
+let simUiTick=0,dayNightTick=0;
+function updateEmpire(dt,now){
+ empire.simSeconds+=dt;empire.clock=(480+(empire.simSeconds/180)*720)%(24*60);
+ const ov=document.querySelector('#liftOpenTime').value||'08:00',cv=empire.evening?'21:00':(document.querySelector('#liftCloseTime').value||'18:00');
+ const openAt=Number(ov.slice(0,2))*60+Number(ov.slice(3,5)),closeAt=Number(cv.slice(0,2))*60+Number(cv.slice(3,5));
+ const scheduled=empire.clock>=openAt&&empire.clock<closeAt;
+ if(empire.autoLift&&scheduled!==liftOn){liftOn=scheduled;updateEmpireUI()}
+ for(const a of visitorActors){
+  if(a.phase==='queue'){a.wait-=dt;if(a.wait<=0&&liftOn&&empire.pisteOpen){a.phase='ski';a.t=1;a.wait=0}}
+  else if(a.phase==='ski'&&empire.pisteOpen){a.t-=dt*.075*a.skill*liftSpeed;const pt=pisteCurve.getPointAt(Math.max(0,a.t));a.group.position.set(pt.x,height(pt.x,pt.z)+1,pt.z);const tangent=pisteCurve.getTangentAt(Math.max(.001,a.t));a.group.rotation.y=Math.atan2(-tangent.x,-tangent.z);if(a.t<=0){a.phase='queue';a.wait=2+Math.random()*6;empire.served++;empire.revenue+=18;money+=18}}
+ }
+ for(let i=0;i<snowCount;i++){const k=i*3;snowPositions[k]+=Math.sin(now*.0003+i)*dt*.6;snowPositions[k+1]-=snowSpeeds[i]*dt;snowPositions[k+2]+=dt*1.1;if(snowPositions[k+1]<0){snowPositions[k+1]=145;snowPositions[k]=(Math.random()-.5)*420;snowPositions[k+2]=(Math.random()-.5)*420}}
+ skySnowGeo.attributes.position.needsUpdate=true;
+ dayNightTick+=dt;if(dayNightTick>1){dayNightTick=0;const night=empire.clock>19*60||empire.clock<6*60;sun.intensity=night?.22:3.2;scene.background.set(night?0x101e35:0x9bc6e3);scene.fog.color.set(night?0x101e35:0x9bc6e3)}
+ simUiTick+=dt;if(simUiTick>.5){simUiTick=0;updateEmpireUI()}
+}
+
 requestAnimationFrame(animate);addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 </script>
 </body></html>

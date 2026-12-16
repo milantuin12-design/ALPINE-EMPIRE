@@ -76,6 +76,18 @@ for(let i=0;i<70;i++){const t=i/69,pt=pisteCurve.getPointAt(t),tan=pisteCurve.ge
 // piste ribbons
 function ribbon(points,width,color){const curve=new THREE.CatmullRomCurve3(points.map(v=>new THREE.Vector3(v[0],height(v[0],v[1])+.8,v[1])));const verts=[],idx=[];const n=180;for(let i=0;i<=n;i++){const t=i/n,q=curve.getPoint(t),tan=curve.getTangent(t),side=new THREE.Vector3(-tan.z,0,tan.x).normalize();verts.push(q.x+side.x*width/2,q.y,q.z+side.z*width/2,q.x-side.x*width/2,q.y,q.z-side.z*width/2);if(i<n){let k=i*2;idx.push(k,k+1,k+2,k+1,k+3,k+2)}}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));g.setIndex(idx);g.computeVertexNormals();const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color,roughness:.94,side:THREE.DoubleSide}));m.receiveShadow=true;scene.add(m);return curve}
 const pisteCurve=ribbon([[-20,-360],[-10,-270],[15,-190],[35,-90],[60,20],[90,130],[140,250]],28,0xf8fbff);
+
+const slopeLights=[];
+function addSlopeLights(curve){
+ for(let i=0;i<13;i++){const t=.08+i*.069,pt=curve.getPointAt(t),tan=curve.getTangentAt(t),side=new THREE.Vector3(-tan.z,0,tan.x).normalize(),x=pt.x+side.x*19,z=pt.z+side.z*19,y=height(x,z);
+  const pole=new THREE.Mesh(new THREE.CylinderGeometry(.13,.2,9,8),mat(0x3e4c54));pole.position.set(x,y+4.5,z);pole.castShadow=true;scene.add(pole);
+  const arm=new THREE.Mesh(new THREE.BoxGeometry(2.2,.18,.22),mat(0x3e4c54));arm.position.set(x+side.x*.8,y+8.8,z+side.z*.8);scene.add(arm);
+  const bulb=new THREE.Mesh(new THREE.SphereGeometry(.32,10,8),new THREE.MeshStandardMaterial({color:0xfff1c2,emissive:0xffd98b,emissiveIntensity:.1}));bulb.position.set(x+side.x*1.6,y+8.6,z+side.z*1.6);scene.add(bulb);
+  const light=new THREE.PointLight(0xffe6b2,0,58,2);light.position.copy(bulb.position);light.position.y-=.3;scene.add(light);slopeLights.push({light,bulb});
+ }
+}
+addSlopeLights(pisteCurve);
+
 ribbon([[110,-330],[85,-240],[70,-150],[80,-50],[115,60],[160,180]],18,0xe3edf3);
 function building(x,z,scale=1){
  const y=height(x,z),g=new THREE.Group();g.position.set(x,y,z);g.scale.setScalar(scale);scene.add(g);
@@ -261,7 +273,7 @@ function updateEmpire(dt,now){
  for(const emitter of cannonEmitters){for(let i=0;i<90;i++){const k=i*3;emitter.positions[k]+=(Math.random()-.5)*dt*1.5;emitter.positions[k+1]+=dt*(2+Math.random()*2);emitter.positions[k+2]-=dt*(2+Math.random()*2);if(emitter.positions[k+1]>10){emitter.positions[k]=0;emitter.positions[k+1]=Math.random();emitter.positions[k+2]=0}}emitter.geo.attributes.position.needsUpdate=true;emitter.plume.visible=empire.snowing}
  for(let i=0;i<snowCount;i++){const k=i*3;snowPositions[k]+=Math.sin(now*.0003+i)*dt*.6;snowPositions[k+1]-=snowSpeeds[i]*dt;snowPositions[k+2]+=dt*1.1;if(snowPositions[k+1]<0){snowPositions[k+1]=145;snowPositions[k]=(Math.random()-.5)*420;snowPositions[k+2]=(Math.random()-.5)*420}}
  skySnowGeo.attributes.position.needsUpdate=true;
- dayNightTick+=dt;if(dayNightTick>1){dayNightTick=0;const night=empire.clock>19*60||empire.clock<6*60;sun.intensity=night ? 0.22 : 3.2;scene.background.set(night?0x101e35:0x9bc6e3);scene.fog.color.set(night?0x101e35:0x9bc6e3)}
+ dayNightTick+=dt;if(dayNightTick>1){dayNightTick=0;const night=empire.clock>19*60||empire.clock<6*60;sun.intensity=night ? 0.22 : 3.2;scene.background.set(night?0x101e35:0x9bc6e3);scene.fog.color.set(night?0x101e35:0x9bc6e3);for(const l of slopeLights){l.light.intensity=night?3.2:0;l.bulb.material.emissiveIntensity=night?2.2:.1}}
  simUiTick+=dt;if(simUiTick>.5){simUiTick=0;updateEmpireUI()}
 }
 
